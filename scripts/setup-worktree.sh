@@ -10,7 +10,7 @@ if xcodebuild -project Mewt.xcodeproj -scheme Mewt -destination platform=macOS -
   echo "Ready: $(pwd)"
 else
   # Only the errors when there are any: the full log repeats every compiler flag.
-  grep -E "error:" "$log" | sort -u | grep . || cat "$log"
+  grep -E "^(/.*: )?error:" "$log" | sort -u | grep . || cat "$log"
   echo "Setup failed."
   exit 1
 fi

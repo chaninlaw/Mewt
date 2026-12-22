@@ -7,7 +7,7 @@ echo "Building…"
 if ! xcodebuild -project Mewt.xcodeproj -scheme Mewt -configuration Release -destination platform=macOS \
   -derivedDataPath build -skipPackageUpdates -quiet build >"$log" 2>&1; then
   # Only the errors when there are any: the full log repeats every compiler flag.
-  grep -E "error:" "$log" | sort -u | grep . || cat "$log"
+  grep -E "^(/.*: )?error:" "$log" | sort -u | grep . || cat "$log"
   echo "Build failed. Mewt was not restarted."
   exit 1
 fi
