@@ -24,13 +24,18 @@ struct PoseTagMappingTests {
         #expect(PoseTagMapping.tag(for: .pushToTalk) == .pushToTalk)
     }
 
-    @Test("All MicStatus values map to a distinct PoseTag")
+    @Test("partlyMuted never uses the resting pose")
+    func partlyMutedMapping() {
+        #expect(PoseTagMapping.tag(for: .partlyMuted) == .unmuted)
+    }
+
+    @Test("Every other MicStatus maps to a distinct PoseTag")
     func everyStatusMaps() {
         // Explicit closure (instead of `.map(PoseTagMapping.tag(for:))`)
         // so isolation infers from the enclosing `@MainActor` function
         // — method-reference form leaks into a nonisolated context and
         // trips the strict-concurrency warning.
-        let tags = Set(MicStatus.allCases.map { PoseTagMapping.tag(for: $0) })
-        #expect(tags.count == MicStatus.allCases.count)
+        let tags = Set(MicStatus.allCases.filter { $0 != .partlyMuted }.map { PoseTagMapping.tag(for: $0) })
+        #expect(tags.count == MicStatus.allCases.count - 1)
     }
 }

@@ -57,7 +57,7 @@
           <kbd>Space</kbd> (mic unmutes while held, re-mutes on release)
         </p>
         <p class="meta">
-          Both hotkeys can be customized in <strong>Settings…</strong> inside
+          You can change both in <strong>Settings</strong>, behind the gear in
           the popover.
         </p>
       </div>
@@ -77,8 +77,22 @@
         apps respect this — your voice will not be transmitted. Some apps
         display their own in-app mute state separately from the system input, so
         the app's own mute button may still show as "unmuted" even though no
-        audio is captured. The input-level bar in Mewt is the source of truth:
-        if it stays flat while you talk, you are muted.
+        audio is captured. Check Mewt instead: it says <strong>Mic is off</strong>
+        only after every connected microphone has confirmed the mute.
+      </p>
+
+      <h3>What does "Not fully muted" mean?</h3>
+      <p>
+        One of your microphones ignored the mute, so apps may still hear you.
+        Mewt shows which one. Click <strong>Try again</strong>; if it still
+        doesn't respond, mute in your meeting app or unplug that microphone.
+      </p>
+
+      <h3>Can I see my mic state when the menu bar is hidden?</h3>
+      <p>
+        Yes. Open the popover and drag the cat out, or click the pin. The cat
+        stays on top of your other windows, and clicking it mutes or unmutes.
+        To remove it, point at it and click <strong>✕</strong>.
       </p>
 
       <h3>I clicked "Don't Allow" on the microphone prompt.</h3>
@@ -101,8 +115,9 @@
 
       <h3>How do I quit Mewt?</h3>
       <p>
-        Right-click the menu-bar icon and choose <strong>Quit</strong>. Or use
-        <kbd>⌘</kbd> + <kbd>Q</kbd> while the popover is open.
+        Open the popover, click the gear, and choose
+        <strong>Quit Mewt</strong>. Or press <kbd>⌘</kbd> + <kbd>Q</kbd> while
+        the popover is open.
       </p>
 
       <h3>How do I uninstall?</h3>
@@ -113,25 +128,14 @@
       </p>
 
       <h3>The hotkey doesn't work.</h3>
-      <p>Two common causes:</p>
-      <ul>
-        <li>
-          Another app is already bound to <kbd>⌥</kbd> + <kbd>M</kbd> or
-          <kbd>⌥</kbd> + <kbd>Space</kbd>. Open <strong>Settings…</strong> in
-          Mewt and re-bind to a free combination.
-        </li>
-        <li>
-          macOS hasn't granted Mewt Accessibility access yet (only required if
-          you change the hotkey to a system-reserved combo). Visit
-          <strong
-            >System Settings → Privacy &amp; Security → Accessibility</strong
-          >
-          if prompted.
-        </li>
-      </ul>
+      <p>
+        Another app is probably using <kbd>⌥</kbd> + <kbd>M</kbd> or
+        <kbd>⌥</kbd> + <kbd>Space</kbd>. Open <strong>Settings</strong> in Mewt
+        and pick a free combination.
+      </p>
 
       <h3>Which macOS versions are supported?</h3>
-      <p>macOS 14 (Sonoma) and later.</p>
+      <p>macOS Tahoe 26.4 and later.</p>
 
       <h2>Contact</h2>
       <p>For bugs, feature requests, or questions:</p>

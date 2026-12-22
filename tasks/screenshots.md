@@ -1,6 +1,6 @@
 # Mewt Mic — App Store Screenshots
 
-6 screenshots, rendered from code. No manual capture, no desktop cleanup, no design tool.
+7 screenshots, rendered from code. No manual capture, no desktop cleanup, no design tool.
 
 ```bash
 scripts/screenshots.sh
@@ -26,7 +26,7 @@ Details:
 - The test host is sandboxed, so PNGs are written to `~/Library/Containers/com.chaninlaw.Mewt/Data/tmp/MewtScreenshots/` first; the script copies them out.
 - Fixtures use the test doubles (`MockMuteController`, `MockAudioLevelMonitor`, `MockTipBackend`) and a throwaway `UserDefaults` suite. Nothing touches the real mic, TCC, or StoreKit.
 - Hotkey labels come from `KeyboardShortcuts`, which reads the app's real defaults. If you've rebound your hotkeys, reset them to ⌥M / ⌥Space before rendering.
-- The render window is made key and active (parked off-screen) so prominent buttons draw in the accent colour. The accent is the Mac's system accent, so render on a Mac set to the default (blue) accent.
+- The render window is made key and active (parked off-screen) so controls draw as they do in an open popover. Colours come from `Theme.swift`, not from the Mac's accent colour.
 - Tip prices are shown in USD ($0.99 / $2.99 / $9.99, Apple's tiers for ฿35 / ฿99 / ฿349), since the gallery is shown worldwide.
 
 ## Style
@@ -39,16 +39,19 @@ Caption block: eyebrow (13pt, caps, tracked) → headline (44pt bold, explicit `
 
 | # | File | Popover state | Eyebrow / headline |
 |---|---|---|---|
-| 1 | `01-hero-unmuted.png` | Main page, unmuted, input level ~58% | MENU BAR MIC CONTROL / A mic indicator you can trust |
-| 2 | `02-muted.png` | Main page, muted (paw), level flat | ONE CLICK / System-wide silence, instantly |
-| 3 | `03-hotkey-settings.png` | Settings page (hotkey recorders + Report a Bug) | KEYBOARD FIRST / Any hotkey. Even push-to-talk. |
+| 1 | `01-hero-unmuted.png` | Main page, mic on, cat part-filled with green | MENU BAR MIC CONTROL / A mic indicator you can trust |
+| 2 | `02-muted.png` | Main page, muted (paw) | ONE CLICK / System-wide silence, instantly |
+| 3 | `03-hotkey-settings.png` | Settings page (shortcuts, report a bug, quit) | KEYBOARD FIRST / Any hotkey. Even push-to-talk. |
 | 4 | `04-welcome-privacy.png` | Welcome page, permission not yet granted | PRIVATE BY DESIGN / 100% local. No account. No cloud. |
 | 5 | `05-menu-bar-states.png` | Four menu-bar strips: unmuted, talking, push-to-talk, muted | AT A GLANCE / Your mic state, right in the menu bar |
-| 6 | `06-support.png` | Support page with the 3 tip cards | FREE FOREVER / Every feature free. Tips welcome. |
+| 6 | `06-support.png` | Support page, "Feed the cat" with the 3 tips | FREE FOREVER / Every feature free. Tips welcome. |
+| 7 | `07-floating-cat.png` | No popover: the floating cat over a mock video call | ALWAYS IN SIGHT / Keep the cat on your screen |
 
 Shot 6 doubles as the **IAP review screenshot** for all three tips (`tasks/app-store-connect-tips.md` step 3).
 
-The hero uses the plain cat, not the talking animation: the `talk-*` assets cut the wave out with an SVG mask, and the mask rasterises soft at popover size. The talking glyph still appears in shot 5 at menu-bar size, where it reads fine.
+The floating cat in shot 7 is the real view drawn at 1.5x, so it reads in a small App Store thumbnail.
+
+The 1.0 set is kept in `tasks/screenshots/v1.0/`. The script overwrites the files next to it.
 
 ## Changing things
 
@@ -59,8 +62,8 @@ The hero uses the plain cat, not the talking animation: the `talk-*` assets cut 
 
 ## Sanity check before upload
 
-- [ ] `scripts/screenshots.sh` prints ✓ for all 6 (2880×1800, RGB, no alpha)
-- [ ] Each one opened and checked by eye: no clipped text, popover arrow under the cat, prominent buttons blue (not grey)
+- [ ] `scripts/screenshots.sh` prints ✓ for all 7 (2880×1800, RGB, no alpha)
+- [ ] Each one opened and checked by eye: no clipped text, popover arrow under the cat, main button green when the mic is on and off-white when it is off
 - [ ] Captions match the current build (no retired features, no paid tier, tips called "tips" never "donations")
 - [ ] Hotkeys show ⌥M / ⌥Space
-- [ ] Upload in order 01 → 06
+- [ ] Upload in order 01 → 07

@@ -5,9 +5,16 @@ import Foundation
 ///
 /// Kept independent of `AppKit` so the geometry rules (clamp, default
 /// placement) are unit-testable without instantiating windows or screens.
-/// `OverlayWindowController` is the AppKit glue that resolves a real
-/// `NSScreen` from `displayID` and applies the origin to an `NSPanel`.
+/// `OverlayWindowController` is the AppKit glue that describes the real
+/// screens and applies the origin to an `NSPanel`.
 struct OverlayPosition: Equatable {
+    struct Screen: Equatable {
+        var displayID: UInt32?
+        var frame: CGRect
+        /// `frame` without the menu bar and Dock.
+        var visibleFrame: CGRect
+    }
+
     var origin: CGPoint
     /// `CGDirectDisplayID` of the screen this origin was last saved on.
     /// Restored only if the display is still connected at relaunch;
@@ -33,6 +40,23 @@ struct OverlayPosition: Equatable {
         let x = min(max(origin.x, visibleFrame.minX), maxX)
         let y = min(max(origin.y, visibleFrame.minY), maxY)
         return CGPoint(x: x, y: y)
+    }
+
+    /// Where a window belongs while the cursor carries it to `origin`: on
+    /// the screen under the cursor, so it can cross between displays.
+    static func dragged(to origin: CGPoint, cursor: CGPoint, size: CGSize, screens: [Screen]) -> CGPoint {
+        guard let screen = screens.first(where: { $0.frame.contains(cursor) }) else { return origin }
+        return clamp(origin, size: size, within: screen.visibleFrame)
+    }
+
+    /// The saved spot if its display is connected, otherwise the default
+    /// corner of the primary display (first in `screens`).
+    static func restored(_ saved: OverlayPosition?, size: CGSize, screens: [Screen]) -> CGPoint? {
+        if let saved, let id = saved.displayID,
+           let screen = screens.first(where: { $0.displayID == id }) {
+            return clamp(saved.origin, size: size, within: screen.visibleFrame)
+        }
+        return screens.first.map { defaultOrigin(size: size, within: $0.visibleFrame) }
     }
 
     /// Default placement: bottom-right of the screen, 32pt inset from

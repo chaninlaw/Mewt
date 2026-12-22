@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Mewt 1.1 Settings and Support</title><style>
+h2{font-size:16px;font-weight:600;margin:32px 0 14px;color:var(--foreground)}h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+figure{margin:0;flex:1 1 300px;max-width:340px}figcaption{font-size:14px;line-height:1.55;margin-bottom:12px;color:var(--foreground)}figcaption b{display:block;font-weight:600}figcaption span{opacity:.75}
+.pop{--t:#f2f3ee;--s:#b4b5b1;--line:#3a3b39;--lime:#c8e64a;--ink:#121312;box-sizing:border-box;padding:12px 16px 16px;border-radius:14px;background:linear-gradient(#2c2d2c,#121312);color:var(--t);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+.pop :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.pop button:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.serif{font-family:"New York",ui-serif,Charter,Georgia,serif;font-weight:500;letter-spacing:-.01em}
+.nav button{display:flex}.nav{display:flex;align-items:center;gap:8px;height:28px}.nav .serif{font-size:17px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cat{display:block;margin:6px auto 0}.cat rect{transition:y .45s cubic-bezier(.2,.8,.2,1)}
+.ti{font-size:28px;line-height:1.15;text-align:center;margin-top:8px}.su{color:var(--s);text-align:center;margin-top:5px;text-wrap:balance}
+.cta{display:block;width:100%;height:40px;border-radius:20px!important;background:var(--t)!important;color:var(--ink)!important;font-size:14px!important;font-weight:600!important;margin-top:14px}
+.fine{font-size:12px;color:var(--s);text-align:center;margin-top:10px}
+.tips{margin-top:14px;border-top:1px solid var(--line)}
+.tips button{display:flex;align-items:center;gap:10px;width:100%;height:40px;border-bottom:1px solid var(--line)}
+.tips em{font-style:normal;margin-left:auto;color:var(--s);font-variant-numeric:tabular-nums}
+.mark{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #6b6c69}[aria-pressed=true] .mark{box-shadow:inset 0 0 0 4.5px var(--t)}[aria-pressed=true] em{color:var(--t);font-weight:600}
+.buy{display:grid;gap:8px;margin-top:16px}.buy button{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 8px 0 16px;border-radius:22px;background:#ffffff14}.buy button:hover{background:#ffffff24}
+.buy em{font-style:normal;font-weight:600;color:var(--ink);background:var(--t);border-radius:15px;padding:5px 12px;font-variant-numeric:tabular-nums}
+.sec{margin-top:18px;font-size:12px;font-weight:500;color:var(--s)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.set small,.keys small{display:block;font-size:11px;color:var(--s)}
+.key{min-width:64px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:13px;background:#ffffff1c}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.keys button{border-radius:12px;background:#ffffff12;padding:18px 8px 14px;text-align:center}.keys button:hover{background:#ffffff20}.keys .serif{font-size:28px;line-height:1.2;display:block;margin-bottom:8px}
+.end{display:flex;justify-content:space-between;margin-top:14px;font-weight:600}.end span{font-weight:400;color:var(--s)}
+</style></head><body><div id="r"></div><script>
+const CAT="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z";
+let n=0;const cat=(size,y)=>{const id="k"+n++;return `<svg class="cat" width="${size}" height="${size}" viewBox="2.5 2.5 19 19" aria-hidden="true"><clipPath id="${id}"><path d="${CAT}"/></clipPath><path d="${CAT}" fill="#5a5b58"/><g clip-path="url(#${id})"><rect x="2" y="${y}" width="20" height="20" fill="#f2f3ee"/></g></svg>`};
+const back='<button aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
+const chev='<svg class="i" viewBox="0 0 24 24" style="color:#b4b5b1"><path d="M9 5l7 7-7 7"/></svg>';
+const nav=t=>`<div class="nav">${back}<span class="serif">${t}</span></div>`;
+const T=[["Treat","$0.99",14.5],["Tuna Can","$2.99",10],["Cat Tower","$9.99",2.5]];
+const supA=`<div class="pop" id="feed">${nav("")}${cat(112,10)}<div class="ti serif">Feed the cat</div><div class="su">Mewt is free and stays free. A tip supports its development.</div><div class="tips">${T.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===1}"><span class="mark"></span>${t[0]}<em>${t[1]}</em></button>`).join("")}</div><button class="cta">Tip $2.99</button><div class="fine">One-time. Tips unlock nothing.</div></div>`;
+const supB=`<div class="pop">${nav("Support Mewt")}<div style="color:#b4b5b1;margin-top:8px">Mewt is free and stays free. If you enjoy having it on your menu bar, a tip supports its development.</div><div class="buy">${T.map(t=>`<button>${t[0]}<em>${t[1]}</em></button>`).join("")}</div><div class="fine">One-time. Tips unlock nothing.</div></div>`;
+const setA=`<div class="pop">${nav("Settings")}<div class="sec" style="margin-top:12px">Shortcuts</div><div class="set">Toggle mute<button class="key">⌥M</button></div><div class="set"><span>Push-to-talk<small>Hold to talk, let go to mute again</small></span><button class="key">⌥Space</button></div><div class="sec">Report a bug</div><button class="set">Write an email${chev}</button><button class="set">Open a public GitHub issue${chev}</button><div class="fine" style="text-align:left">Opens a draft. Nothing is sent until you send it.</div><div class="end"><button>Quit Mewt</button><span>⌘Q</span></div></div>`;
+const setB=`<div class="pop">${nav("Settings")}<div class="keys"><button><span class="serif">⌥M</span>Toggle mute<small>Press once</small></button><button><span class="serif">⌥Space</span>Push-to-talk<small>Hold to talk</small></button></div><div class="fine">Click a shortcut to change it</div><div style="border-top:1px solid #3a3b39;margin-top:14px"></div><button class="set">Report a bug by email${chev}</button><button class="set">Report on GitHub (public)${chev}</button><div class="fine" style="text-align:left">Opens a draft. Nothing is sent until you send it.</div><div class="end"><button>Quit Mewt</button><span>⌘Q</span></div></div>`;
+const fig=(t,d,p)=>`<figure><figcaption><b>${t}</b><span>${d}</span></figcaption>${p}</figure>`;
+document.getElementById("r").innerHTML=`<h2>Support</h2><div class="row">${fig("S1: ให้อาหารแมว (แนะนำ)","เลือก tip แล้วแมวอิ่มขึ้นตามนั้น ลองกดเลือกได้",supA)}${fig("S2: รายการเรียบ","กดราคาแล้วซื้อเลย เร็วกว่าหนึ่งคลิก",supB)}</div><h2>Settings</h2><div class="row">${fig("T1: รายการเรียบ (แนะนำ)","แบ่งเป็นกลุ่มด้วยเส้นบาง เพิ่มตัวเลือกในอนาคตได้ง่าย",setA)}${fig("T2: ปุ่มลัดตัวใหญ่","เน้นปุ่มลัดเป็นตัวเอกของหน้า",setB)}</div>`;
+const f=document.getElementById("feed");f.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{f.querySelectorAll("[data-i]").forEach(x=>x.setAttribute("aria-pressed",x===b));const t=T[b.dataset.i];f.querySelector("rect").setAttribute("y",t[2]);f.querySelector(".cta").textContent="Tip "+t[1]});
+</script></body></html>

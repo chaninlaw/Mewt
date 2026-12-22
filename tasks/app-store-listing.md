@@ -17,10 +17,14 @@ Mewt Mic
 ## Subtitle (30 chars max)
 
 ```
-Menu-bar mic mute for macOS
+Menu-bar mic mute & indicator
 ```
 
-(27 / 30)
+(29 / 30)
+
+> v1.0 was rejected under 5.2.5 for "Menu-bar mic mute for macOS": Apple
+> flags Apple product names (macOS, Mac) in the subtitle. Keep them out of
+> name/subtitle; "macOS Tahoe 26.4 or later" in the description is fine.
 
 ---
 
@@ -74,18 +78,22 @@ Mewt Mic is a privacy-first menu-bar mic mute. Toggle your microphone system-wid
 
 WHY MEWT?
 
-A live mic indicator you can trust. Mewt sits quietly in the menu bar with a cat mascot that shows your current state at a glance: unmuted, talking, or muted. No more guessing whether your mic is hot in a meeting.
+A mic indicator you can trust. A cat in your menu bar shows whether your mic is on, picking you up, or muted. Open it and the cat fills with green as you talk, so one look tells you your mic is live.
 
 ONE-TAP CONTROL
 
-• Left-click the menu-bar icon to open the popover with a Mute button and a real-time input level meter.
+• Left-click the menu-bar icon to see your mic and mute or unmute it.
 • Right-click to toggle mute instantly without opening anything.
 • Global hotkey: ⌥M to toggle, or hold ⌥Space for push-to-talk.
-• Customize hotkeys to whatever fits your fingers.
+• Change either hotkey to whatever fits your fingers.
+
+KEEP THE CAT ON YOUR SCREEN
+
+Menu bar hidden? Drag the cat out of the popover, or click the pin, and it stays on top of your other windows. Click it to mute or unmute. It is off until you want it.
 
 SYSTEM-WIDE MUTE
 
-When you mute in Mewt, you are muted everywhere. The app uses CoreAudio to silence your microphone at the operating-system level — so every other app stops receiving audio simultaneously. The input-level meter is your source of truth: if the bar stays flat while you talk, you are muted.
+When you mute in Mewt, you are muted everywhere. Mewt uses CoreAudio to mute every connected microphone at the operating-system level, then checks that each one responded. If one didn't, Mewt names it and says "Not fully muted" instead of telling you all is well.
 
 PRIVACY YOU CAN VERIFY
 
@@ -100,17 +108,17 @@ DESIGNED FOR MEETING-HEAVY WORK
 
 REQUIREMENTS
 
-macOS 14 (Sonoma) or later.
+macOS Tahoe 26.4 or later.
 
 Privacy policy: https://mewt.nin-070.workers.dev/privacy.html
 Support: https://mewt.nin-070.workers.dev/
 ```
 
-(~1660 / 4000)
+(~1814 / 4000)
 
 **Rules followed**:
 
-- No mention of paid tiers (Plus / Studio) — 1.0 ships free.
+- No mention of paid tiers (Plus / Studio) — every feature is free.
 - No mention of "talk-while-muted detection" — feature retired.
 - Hook (first ~170 chars) stands alone as the snippet.
 - All-caps section headers render bold in App Store typography.
@@ -120,14 +128,13 @@ Support: https://mewt.nin-070.workers.dev/
 ## What's New in This Version (release notes)
 
 ```
-First public release of Mewt Mic.
+A new look, and a mute you can check.
 
-• System-wide microphone mute via CoreAudio.
-• Menu-bar accessory with cat mascot showing live mic state.
-• Global hotkeys: ⌥M to toggle, ⌥Space for push-to-talk.
-• Real-time input level meter.
-• Customizable shortcuts.
-• Zero data collection — no account, no network, no analytics.
+• New popover: the cat is now the level meter. It fills with green as you talk and turns into a paw when you're muted.
+• Keep the cat on your screen: drag it out of the popover, or click the pin. Click the cat to mute.
+• Mewt now checks that every microphone really muted, and tells you which one didn't.
+• Fixed "No microphone" showing after you connect AirPods while Mewt is running.
+• Simpler Settings and Support pages. Quit is now in Settings.
 ```
 
 ---

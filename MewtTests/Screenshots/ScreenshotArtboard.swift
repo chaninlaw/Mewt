@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+@testable import Mewt
 
 /// Brand palette, shared with `site/styles.css`.
 enum Brand {
@@ -9,7 +10,6 @@ enum Brand {
     static let inkMuted = Color(hex: 0x6E6E6A)
     static let wallpaperTop = Color(hex: 0xE4E0D8)
     static let wallpaperBottom = Color(hex: 0xC2BCB1)
-    static let popover = Color(hex: 0x2A2A2C)
 }
 
 extension Color {
@@ -96,12 +96,15 @@ extension View {
 enum MenuBarGlyph {
     case unmuted, talking, pushToTalk, muted
 
-    var assetName: String {
-        switch self {
-        case .unmuted: "cat"
-        case .talking, .pushToTalk: "talk-6"
-        case .muted: "paw-print"
+    @MainActor var image: NSImage {
+        let status: MicStatus = switch self {
+        case .unmuted: .unmuted
+        case .talking: .talking
+        case .pushToTalk: .pushToTalk
+        case .muted: .muted
         }
+        let isSpeaking = self == .talking || self == .pushToTalk
+        return MenuBarCat(status: status, hasMic: true, amplitude: isSpeaking ? 0.4 : 0, reduceMotion: false).image()
     }
 }
 
@@ -117,11 +120,11 @@ struct MenuBarStrip: View {
     var body: some View {
         HStack(spacing: 16) {
             Spacer(minLength: 0)
-            Image(nsImage: NSImage(named: glyph.assetName) ?? NSImage())
+            Image(nsImage: glyph.image)
                 .renderingMode(.template)
                 .resizable()
                 .frame(width: 18, height: 18)
-                .foregroundStyle(glyph == .pushToTalk ? Color.blue : Brand.ink)
+                .foregroundStyle(Brand.ink)
                 .frame(width: 30, height: 22)
                 .background(highlighted ? Color.white.opacity(0.45) : .clear, in: .rect(cornerRadius: 5))
             Image(systemName: "wifi")
@@ -146,12 +149,12 @@ struct PopoverFrame<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        let shape = PopoverShape(arrowX: 280 - (MenuBarStrip.catCenterFromTrailing - PopoverLayout.trailingInset))
+        let shape = PopoverShape(arrowX: Theme.width - (MenuBarStrip.catCenterFromTrailing - PopoverLayout.trailingInset))
         content
             .fixedSize(horizontal: false, vertical: true)
             .environment(\.colorScheme, .dark)
             .padding(.top, PopoverShape.arrowHeight)
-            .background(shape.fill(Brand.popover))
+            .background(shape.fill(Theme.backgroundTop))
             .overlay(shape.stroke(.white.opacity(0.14), lineWidth: 1))
             .clipShape(shape)
             .shadow(color: .black.opacity(0.35), radius: 22, y: 12)
@@ -188,7 +191,7 @@ struct PopoverShape: Shape {
 struct MenuBarStatesStage: View {
     private let rows: [(MenuBarGlyph, String, String)] = [
         (.unmuted, "Unmuted", "Mic is live"),
-        (.talking, "Talking", "Cat animates while you speak"),
+        (.talking, "Talking", "The cat fills as you speak"),
         (.pushToTalk, "Push-to-talk", "Held key opens the mic"),
         (.muted, "Muted", "System-wide, every app"),
     ]
@@ -210,5 +213,38 @@ struct MenuBarStatesStage: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 44)
         .wallpaperCard()
+    }
+}
+
+/// Shot 7: the floating cat over a full-screen call, where there is no menu
+/// bar to look at.
+struct FloatingCatStage: View {
+    private let tile = Color(hex: 0x3A3A37)
+
+    var body: some View {
+        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+            ForEach(0..<2, id: \.self) { _ in
+                GridRow {
+                    ForEach(0..<2, id: \.self) { _ in
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 46))
+                            .foregroundStyle(.white.opacity(0.22))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(tile, in: .rect(cornerRadius: 12))
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(height: 420)
+        .background(Color(hex: 0x232321))
+        .overlay(alignment: .bottomTrailing) {
+            // The real view, enlarged to read at App Store thumbnail size.
+            OverlayContentView(hover: OverlayHover())
+                .scaleEffect(1.5, anchor: .bottomTrailing)
+                .padding(20)
+        }
+        .clipShape(.rect(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.12), radius: 30, y: 16)
     }
 }

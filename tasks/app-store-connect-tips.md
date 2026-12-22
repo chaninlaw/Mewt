@@ -25,7 +25,7 @@ App Store Connect → Apps → **Mewt Mic** → sidebar *Monetization* → **In-
    - Description: `A medium tip for Mewt's developer` (33/45 chars, contains "tip")
 4. **Review Information**
    - Screenshot: see step 3 below
-   - Review Notes: `Optional tip. Unlocks no content or features; all of Mewt is free. Found in the popover: click the heart icon in the footer → Support Mewt.`
+   - Review Notes: `Optional tip. Unlocks no content or features; all of Mewt is free. Found in the popover: click the heart icon at the top → Support Mewt.`
 5. **Save**. Status should become **Ready to Submit** once the screenshot is in
 
 ## 2. Create Cat Tower
@@ -51,7 +51,7 @@ Open the existing Treat product and confirm:
 
 ## 3. Review screenshot (all three)
 
-Apple wants one screenshot per IAP showing the purchase in the app. The same image works for all three: **`tasks/screenshots/06-support.png`** (the Support page with the 3 tip cards, 2880×1800, no alpha).
+Apple wants one screenshot per IAP showing the purchase in the app. The same image works for all three: **`tasks/screenshots/06-support.png`** (the Support page with the 3 tips, 2880×1800, no alpha).
 
 1. If it's missing or the UI changed, regenerate: `scripts/screenshots.sh`
 2. Upload it under **Review Information → Screenshot** on each of the three products

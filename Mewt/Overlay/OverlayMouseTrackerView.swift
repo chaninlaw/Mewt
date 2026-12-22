@@ -1,76 +1,57 @@
 import AppKit
 import SwiftUI
 
-/// `NSHostingView` subclass that takes over mouse-down handling at the
-/// AppKit layer so SwiftUI's render pipeline isn't on the drag hot path.
-///
-/// We tried SwiftUI's `DragGesture` first — every drag frame went
-/// hosted-view → SwiftUI binding → controller closure → `setFrameOrigin`,
-/// which dropped frames and visibly jittered. `NSWindow.trackEvents`
-/// runs on the window-server's own loop (the same loop NSColorPanel
-/// and the standard NSStatusItem drag use), so the panel tracks the
-/// cursor at native rate.
-///
-/// Click vs. drag is decided at `mouseUp`: any cumulative cursor move
-/// past `dragThreshold` flips the gesture into "drag" and suppresses
-/// the click. Trackpad jitter under that threshold is treated as a tap.
+/// Hosts the floating cat and handles its mouse input in AppKit: click,
+/// drag, and the close button that appears under the pointer.
 @MainActor
 final class OverlayMouseTrackerView<Content: View>: NSHostingView<Content> {
-    /// Fired on a release with cumulative move below `dragThreshold`.
     var onClick: () -> Void = {}
+    var onClose: () -> Void = {}
+    /// Screen coordinates, y up: where the press began, where it is now.
+    var onDrag: (_ start: CGPoint, _ current: CGPoint) -> Void = { _, _ in }
+    var onDrop: () -> Void = {}
+    var onHover: (Bool) -> Void = { _ in }
+    /// Where the close button is, in this view's coordinates.
+    var closeButtonFrame: CGRect = .zero
 
-    /// Fired on every dragged frame after the threshold trips. The
-    /// `CGSize` is the cursor delta in screen coordinates (y grows
-    /// upward — matches `NSWindow.frame.origin`'s convention so the
-    /// controller can add it directly).
-    var onDragChanged: (CGSize) -> Void = { _ in }
-
-    /// Fired once at the end of every gesture (click or drag) so the
-    /// controller can persist the final origin.
-    var onDragEnded: () -> Void = {}
-
-    private static var dragThreshold: CGFloat { 4 }
-
-    /// Accept the first click even though the panel is not key — a
-    /// `.nonactivatingPanel` would otherwise swallow the first click
-    /// while the previously-focused app stays active. Returning true
-    /// lets the user toggle / drag the mascot without yanking focus
-    /// out of their meeting app.
+    /// Accept the first click even though the panel is never key, so the
+    /// meeting app keeps focus.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
-        let startMouse = NSEvent.mouseLocation
-        var didDrag = false
-
-        window.trackEvents(
-            matching: [.leftMouseDragged, .leftMouseUp],
-            timeout: NSEvent.foreverDuration,
-            mode: .eventTracking
-        ) { ev, stop in
-            guard let ev else { return }
-            switch ev.type {
-            case .leftMouseDragged:
-                let mouse = NSEvent.mouseLocation
-                let dx = mouse.x - startMouse.x
-                let dy = mouse.y - startMouse.y
-                if !didDrag,
-                   abs(dx) > Self.dragThreshold || abs(dy) > Self.dragThreshold {
-                    didDrag = true
-                }
-                if didDrag {
-                    self.onDragChanged(CGSize(width: dx, height: dy))
-                }
-            case .leftMouseUp:
-                stop.pointee = true
-            default:
-                break
-            }
-        }
-
-        if !didDrag {
+        let pressedClose = closeButtonFrame.contains(convert(event.locationInWindow, from: nil))
+        if MouseDrag.track(in: window, onDrag: onDrag) {
+            onDrop()
+            // Enter and exit events were swallowed while tracking.
+            onHover(window.frame.contains(NSEvent.mouseLocation))
+        } else if pressedClose {
+            onClose()
+        } else {
             onClick()
         }
-        onDragEnded()
+    }
+
+    // SwiftUI's `onHover` stays silent in a panel that is never key.
+    private var hoverArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
+        )
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        if event.trackingArea === hoverArea { onHover(true) }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if event.trackingArea === hoverArea { onHover(false) }
     }
 }

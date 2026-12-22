@@ -1,5 +1,15 @@
 # Mewt — Task Log
 
+## Next — Mewt 1.1.0: popup ใหม่และแมวลอย (2026-12-22)
+
+แผนและ checklist ละเอียด: `docs/plans/mewt-1.1.md` (อนุมัติแล้ว)
+
+- [ ] PR 1: ผล mute ที่เชื่อถือได้ (ปล่อยเป็น 1.0.1 ก่อนได้): โค้ดและ unit test เสร็จ เหลือทดสอบกับไมค์จริง
+- [x] PR 2: Theme และแมววัดเสียง
+- [ ] PR 3: Popup ใหม่ทุกหน้า: โค้ดและ test เสร็จ เหลือ VoiceOver กับซื้อ tip ใน sandbox
+- [ ] PR 4: แมวลอย: โค้ดและ test เสร็จ เหลือลองลากด้วยเมาส์จริง, full screen, หลายจอ
+- [ ] PR 5: เตรียมปล่อย: version, screenshots, listing และเว็บเสร็จ (237 tests ผ่าน, archive ผ่าน) เหลือทดสอบด้วยมือแล้ว submit
+
 ## Now — Code-rendered App Store screenshots (2026-11-19)
 
 Manual captures were blurry (1x popover upscaled) and outdated (no ♥ footer). Replace with a re-runnable pipeline: real SwiftUI views + fixture state, rendered offscreen at 3x onto 2880×1800 brand artboards (style ก: flat brand background, text left, popover right hanging from a mock menu bar).

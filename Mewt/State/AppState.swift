@@ -29,6 +29,26 @@ final class AppState {
     var inputAvailable: Bool = false
     var statusMessage: String = ""
 
+    /// A mic is connected but its level can't be read. Muting still works.
+    private(set) var levelMonitorFailed = false
+
+    /// Connected mics worth showing, from the last time they were read.
+    /// Virtual devices are left out unless apps record from them.
+    private(set) var mics: [Mic] = []
+
+    /// Names of mics that are still live although the user asked for
+    /// mute. Empty whenever the mic is unmuted on purpose.
+    var liveMics: [String] {
+        isMuted ? mics.filter(\.isLive).map(\.name) : []
+    }
+
+    /// Shown instead of `statusMessage` while a mic refuses to mute.
+    var muteWarning: String? {
+        guard status == .partlyMuted else { return nil }
+        let names = liveMics.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+        return liveMics.count == 1 ? "\(names) is still on" : "\(names) are still on"
+    }
+
     /// Smoothed mic amplitude (EMA ~100 ms) consumed by `PoseRenderer`
     /// to drive its variable-fps animation. Lives here rather than in
     /// the renderer so the smoothing state survives view recomputes.
@@ -52,6 +72,9 @@ final class AppState {
     /// don't pile up overlapping restarts.
     @ObservationIgnored
     private var levelRestartTask: Task<Void, Never>?
+    /// Re-reads devices that accepted mute but had not applied it yet.
+    @ObservationIgnored
+    private var muteVerifyTask: Task<Void, Never>?
     private let log = Logger(subsystem: "com.chaninlaw.Mewt", category: "AppState")
 
     var isMuted: Bool { muteState.physicalMuted }
@@ -64,13 +87,13 @@ final class AppState {
         // talking/unmuted display instead of flashing a misleading "PTT"
         // indicator on every keypress.
         if muteState.pttActive && muteState.targetMuted { return .pushToTalk }
-        if muteState.physicalMuted { return .muted }
+        if muteState.physicalMuted { return liveMics.isEmpty ? .muted : .partlyMuted }
         if isTalkingNow { return .talking }
         return .unmuted
     }
 
-    /// Whether the floating overlay window is shown. Persisted across
-    /// launches via `UserDefaults` so the user's choice sticks.
+    /// Whether the cat floats on screen. Off until the user asks for it,
+    /// then remembered across launches.
     var overlayVisible: Bool {
         didSet { defaults.set(overlayVisible, forKey: Self.overlayVisibleKey) }
     }
@@ -118,10 +141,7 @@ final class AppState {
         self.hotkeys = hotkeys
         self.catalog = catalog ?? AppState.makeFallbackCatalog()
         self.defaults = defaults
-        // First-run default: visible. We use object(forKey:) because
-        // bool(forKey:) collapses "missing" and "false" into the same
-        // value, and we want missing → true.
-        self.overlayVisible = (defaults.object(forKey: Self.overlayVisibleKey) as? Bool) ?? true
+        self.overlayVisible = defaults.bool(forKey: Self.overlayVisibleKey)
         self.hasCompletedWelcome = defaults.bool(forKey: Self.welcomeCompletedKey)
         self.micPermissionState = MicPermissionState(AVCaptureDevice.authorizationStatus(for: .audio))
         wireCallbacks()
@@ -179,7 +199,9 @@ final class AppState {
     /// 5.1.1 — contextual permission requests).
     func start() {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        muteController.recoverFromUncleanExit()
         muteController.startObservingDeviceChange()
+        refreshLiveMics()
         // Refresh in case the user changed permission in System Settings
         // between launches.
         refreshMicPermissionState()
@@ -255,9 +277,11 @@ final class AppState {
     @discardableResult
     private func startLevelMonitor() -> Bool {
         levelMonitor.stop()
+        levelMonitorFailed = false
         do {
             try levelMonitor.start()
             inputAvailable = true
+            if statusMessage == "Mic listener unavailable" { statusMessage = "" }
             return true
         } catch AudioLevelMonitorError.noInputDevice {
             return false
@@ -267,6 +291,7 @@ final class AppState {
             return false
         } catch AudioLevelMonitorError.engineStartFailed(let underlying) {
             inputAvailable = false
+            levelMonitorFailed = true
             log.error("Level monitor engine start failed: \(underlying.localizedDescription, privacy: .public)")
             statusMessage = "Mic listener unavailable"
             return false
@@ -340,7 +365,9 @@ final class AppState {
             do {
                 guard let self else { return }
                 self.inputAvailable = false
-                self.statusMessage = "No microphone detected"
+                if !self.levelMonitorFailed {
+                    self.statusMessage = "No microphone detected"
+                }
             }
 
             while !Task.isCancelled {
@@ -413,38 +440,109 @@ final class AppState {
         applyMuteState(revertOnFailure: false)
     }
 
+    /// Asks every mic to mute again. No-op unless one of them refused.
+    func retryMute() {
+        guard status == .partlyMuted else { return }
+        applyMuteState(revertOnFailure: false)
+    }
+
     /// Syncs HAL to intended state. Called on every transition + device
     /// change so the physical mic always matches `muteState.physicalMuted`.
     ///
-    /// `revertOnFailure` controls what happens when `mute()` returns false:
-    /// - `true` (user-initiated `toggleMute`): treat as "device fundamentally
-    ///    rejected mute" → revert `targetMuted` so the UI doesn't lie.
-    /// - `false` (PTT transitions, device hot-plug): treat as transient.
-    ///   `mute()` returns false when the device list is *empty* (which can
-    ///   happen briefly during unplug/replug — there's a window where the
-    ///   removed device is gone but the new one hasn't enumerated yet).
-    ///   Reverting in that window silently un-mutes the user, leaving the
-    ///   newly attached device live. Hold the intent; the next device
-    ///   callback re-applies on the new list.
+    /// `revertOnFailure` controls what happens when *no* mic could be muted:
+    /// - `true` (user-initiated `toggleMute`): revert `targetMuted`, since
+    ///   nothing changed and the next toggle should try again.
+    /// - `false` (PTT transitions, device hot-plug): keep the intent. The
+    ///   device list can be briefly *empty* during unplug/replug, and
+    ///   reverting in that window would leave the newly attached device
+    ///   live. The next device callback re-applies on the new list.
+    ///
+    /// Mics that stay live while the intent is kept end up in `liveMics`.
     private func applyMuteState(revertOnFailure: Bool) {
-        if muteState.physicalMuted {
-            if muteController.mute() {
-                statusMessage = ""
-            } else if revertOnFailure {
-                muteState.apply(.muteFailed)
-                statusMessage = "Device doesn't support mute"
-            }
-            // else: best-effort path. Intent persists; next callback retries.
-        } else {
+        muteVerifyTask?.cancel()
+        guard muteState.physicalMuted else {
             muteController.unmute()
+            refreshLiveMics()
             statusMessage = ""
+            return
+        }
+        statusMessage = ""
+        let results = muteController.mute()
+        handleMuteResults(results, revertOnFailure: revertOnFailure)
+        if muteState.physicalMuted, results.contains(where: { $0.outcome == .pending }) {
+            scheduleMuteVerification(revertOnFailure: revertOnFailure)
         }
     }
 
+    private func handleMuteResults(_ results: [MicMuteResult], revertOnFailure: Bool) {
+        if revertOnFailure, results.allSatisfy({ $0.outcome == .failed }) {
+            muteState.apply(.muteFailed)
+            // Clears whatever was partly applied, e.g. a zeroed volume.
+            muteController.unmute()
+            refreshLiveMics()
+            statusMessage = results.isEmpty ? "No microphone detected" : Self.muteUnsupportedMessage
+            return
+        }
+        mics = results.filter(\.isRelevant).map {
+            Mic(name: $0.name, isDefault: $0.isDefault, isLive: $0.outcome == .failed)
+        }
+    }
+
+    private static let muteUnsupportedMessage = "Device doesn't support mute"
+
+    /// Lists the mics while unmuted. They all count as live, because a
+    /// driver may still report the old mute right after an unmute.
+    func refreshLiveMics() {
+        guard !isMuted else { return }
+        mics = muteController.verifyMute().filter(\.isRelevant).map {
+            Mic(name: $0.name, isDefault: $0.isDefault, isLive: true)
+        }
+    }
+
+    /// Catches up with what may have changed while the popover was closed.
+    func popoverWillOpen() {
+        refreshLiveMics()
+        let previous = micPermissionState
+        refreshMicPermissionState()
+        if previous != .granted, micPermissionState == .granted {
+            statusMessage = ""
+            startLevelMonitor()
+        }
+    }
+
+    func popupSummary(talkShortcut: String?) -> PopupSummary {
+        PopupSummary(
+            status: status,
+            mics: mics,
+            permission: micPermissionState,
+            canReadLevel: inputAvailable,
+            muteFailure: statusMessage == Self.muteUnsupportedMessage ? statusMessage : nil,
+            talkShortcut: talkShortcut
+        )
+    }
+
+    /// Drivers may apply mute a moment after accepting it (Bluetooth
+    /// especially), so give them time before warning.
+    private func scheduleMuteVerification(revertOnFailure: Bool) {
+        muteVerifyTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.muteVerifyDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.handleMuteResults(self.muteController.verifyMute(), revertOnFailure: revertOnFailure)
+        }
+    }
+
+    private static let muteVerifyDelay: Duration = .milliseconds(600)
+
     func quit() {
+        NSApplication.shared.terminate(nil)
+    }
+
+    /// Hands the mic back. Runs on every normal exit, including logout and
+    /// restart, because CoreAudio keeps a device muted after we're gone.
+    func shutDown() {
         levelRestartTask?.cancel()
+        muteVerifyTask?.cancel()
         levelMonitor.stop()
         muteController.unmute()
-        NSApplication.shared.terminate(nil)
     }
 }

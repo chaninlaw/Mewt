@@ -21,13 +21,13 @@ struct ScreenshotTests {
 
     @Test func shot01Hero() async throws {
         let app = makeAppState()
-        app.inputLevel = 0.58
+        app.smoothedAmplitude = 0.4
         try await save("01-hero-unmuted", Artboard(
             eyebrow: "Menu bar mic control",
             headline: "A mic indicator\nyou can trust",
-            detail: "Mewt lives in your menu bar and shows, at a glance, whether your microphone is live."
+            detail: "The cat fills with green as you talk, so you always know when your mic is live."
         ) {
-            popover(app: app, page: .main, glyph: .unmuted)
+            popover(app: app, page: .main, glyph: .talking)
         })
     }
 
@@ -88,6 +88,19 @@ struct ScreenshotTests {
         })
     }
 
+    @Test func shot07FloatingCat() async throws {
+        let app = makeAppState()
+        app.smoothedAmplitude = 0.4
+        app.overlayVisible = true
+        try await save("07-floating-cat", Artboard(
+            eyebrow: "Always in sight",
+            headline: "Keep the cat\non your screen",
+            detail: "Drag it out of the popover and it stays on top of your meeting. Click it to mute."
+        ) {
+            FloatingCatStage().environment(app)
+        })
+    }
+
     // MARK: - Fixtures
 
     private func makeAppState(welcomeCompleted: Bool = true) -> AppState {
@@ -97,8 +110,11 @@ struct ScreenshotTests {
             sources: [SymbolPackSource(), SafePackSource()],
             defaultPackId: SymbolPackSource.packId
         )
+        let mute = MockMuteController()
+        mute.muteResults = [.stub(name: "MacBook Pro Microphone", isDefault: true)]
+        mute.verifyResults = mute.muteResults
         let app = AppState(
-            muteController: MockMuteController(),
+            muteController: mute,
             levelMonitor: MockAudioLevelMonitor(),
             hotkeys: MockHotkeys(),
             catalog: catalog,
@@ -106,6 +122,7 @@ struct ScreenshotTests {
         )
         app.micPermissionState = .granted
         app.inputAvailable = true
+        app.refreshLiveMics()
         return app
     }
 

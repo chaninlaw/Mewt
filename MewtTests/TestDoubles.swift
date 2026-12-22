@@ -8,14 +8,29 @@ final class MockMuteController: MicMuteControlling {
     private(set) var muteCallCount = 0
     private(set) var unmuteCallCount = 0
     private(set) var startObservingCallCount = 0
-    var muteShouldSucceed = true
+    private(set) var verifyCallCount = 0
+    /// What `mute()` reports.
+    var muteResults: [MicMuteResult] = [.stub()]
+    /// What `verifyMute()` reports.
+    var verifyResults: [MicMuteResult] = [.stub()]
+    /// Shorthand for one ordinary mic that either mutes or refuses.
+    var muteShouldSucceed: Bool {
+        get { muteResults.contains { $0.outcome != .failed } }
+        set { muteResults = [.stub(newValue ? .muted : .failed)] }
+    }
     var transport: DefaultInputTransport = .wired
 
-    @discardableResult
-    func mute() -> Bool {
+    func mute() -> [MicMuteResult] {
         muteCallCount += 1
-        return muteShouldSucceed
+        return muteResults
     }
+
+    func verifyMute() -> [MicMuteResult] {
+        verifyCallCount += 1
+        return verifyResults
+    }
+
+    func recoverFromUncleanExit() {}
 
     @discardableResult
     func unmute() -> Bool {
@@ -33,6 +48,14 @@ final class MockMuteController: MicMuteControlling {
 
     func simulateDeviceChange() {
         onDefaultDeviceChanged?()
+    }
+}
+
+extension MicMuteResult {
+    static func stub(
+        _ outcome: Outcome = .muted, name: String = "Built-in", isVirtual: Bool = false, isDefault: Bool = false
+    ) -> MicMuteResult {
+        MicMuteResult(name: name, isVirtual: isVirtual, isDefault: isDefault, outcome: outcome)
     }
 }
 
