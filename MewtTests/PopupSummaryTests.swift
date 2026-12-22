@@ -105,6 +105,14 @@ struct CatMeterTests {
         #expect(CatMeter.fill(status: .muted, amplitude: 1, reduceMotion: false) == 0)
     }
 
+    @Test("Room noise doesn't move it; speech does")
+    func ignoresRoomNoise() {
+        let fill = { CatMeter.fill(status: .unmuted, amplitude: $0, reduceMotion: false) }
+        #expect(fill(0.003) == CatMeter.quiet)
+        #expect(fill(0.02) == CatMeter.quiet)
+        #expect(fill(AmplitudeGate.defaultEnter) > CatMeter.quiet + 0.1)
+    }
+
     @Test("Warning ignores the voice")
     func warningIsStill() {
         #expect(CatMeter.fill(status: .partlyMuted, amplitude: 0, reduceMotion: false)

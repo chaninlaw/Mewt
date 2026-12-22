@@ -96,12 +96,15 @@ extension View {
 enum MenuBarGlyph {
     case unmuted, talking, pushToTalk, muted
 
-    var assetName: String {
-        switch self {
-        case .unmuted: "cat"
-        case .talking, .pushToTalk: "talk-6"
-        case .muted: "paw-print"
+    @MainActor var image: NSImage {
+        let status: MicStatus = switch self {
+        case .unmuted: .unmuted
+        case .talking: .talking
+        case .pushToTalk: .pushToTalk
+        case .muted: .muted
         }
+        let isSpeaking = self == .talking || self == .pushToTalk
+        return MenuBarCat(status: status, hasMic: true, amplitude: isSpeaking ? 0.4 : 0, reduceMotion: false).image()
     }
 }
 
@@ -117,7 +120,7 @@ struct MenuBarStrip: View {
     var body: some View {
         HStack(spacing: 16) {
             Spacer(minLength: 0)
-            Image(nsImage: NSImage(named: glyph.assetName) ?? NSImage())
+            Image(nsImage: glyph.image)
                 .renderingMode(.template)
                 .resizable()
                 .frame(width: 18, height: 18)
@@ -188,7 +191,7 @@ struct PopoverShape: Shape {
 struct MenuBarStatesStage: View {
     private let rows: [(MenuBarGlyph, String, String)] = [
         (.unmuted, "Unmuted", "Mic is live"),
-        (.talking, "Talking", "Cat animates while you speak"),
+        (.talking, "Talking", "The cat fills as you speak"),
         (.pushToTalk, "Push-to-talk", "Held key opens the mic"),
         (.muted, "Muted", "System-wide, every app"),
     ]

@@ -92,6 +92,29 @@ struct PopupGalleryTests {
         })])
     }
 
+    /// The menu-bar icon above the popover's cat, on a light and a dark bar.
+    @Test func menuBar() async throws {
+        let states: [(MicStatus, Bool, Double)] = [
+            (.unmuted, true, 0), (.talking, true, 0.1), (.talking, true, 0.24), (.talking, true, 0.7),
+            (.muted, true, 0), (.partlyMuted, true, 0), (.unmuted, false, 0),
+        ]
+        let row = HStack(spacing: 34) {
+            ForEach(states.indices, id: \.self) { index in
+                let (status, hasMic, amplitude) = states[index]
+                let cat = MenuBarCat(status: status, hasMic: hasMic, amplitude: amplitude, reduceMotion: false)
+                VStack(spacing: 10) {
+                    Image(nsImage: cat.image())
+                    VectorPoseView(status: status, amplitude: amplitude, size: 72).opacity(hasMic ? 1 : 0)
+                }
+            }
+        }
+        .padding(16)
+        try await save("7-menu-bar", [AnyView(VStack(spacing: 0) {
+            row.foregroundStyle(.white).background(Theme.ink)
+            row.foregroundStyle(.black).background(.white)
+        })])
+    }
+
     private func makeApp(mics count: Int, stuck: Set<Int> = [], welcomeCompleted: Bool = true) -> AppState {
         let defaults = UserDefaults(suiteName: "PopupGalleryTests.\(UUID().uuidString)")!
         defaults.set(welcomeCompleted, forKey: "welcome.completed")

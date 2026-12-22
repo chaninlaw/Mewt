@@ -58,6 +58,9 @@ enum CatMeter {
     /// A live mic in a silent room still shows color, or it would look off.
     static let quiet = 0.22
     static let warning = 0.36
+    /// Room noise stays below this, so the cat holds still until there is
+    /// something to hear. AirPods in a quiet room: 0.003 to 0.02.
+    static let noise = 0.02
     /// The one "talking" level when Reduce Motion is on.
     static let steadyTalking = 0.66
 
@@ -73,7 +76,8 @@ enum CatMeter {
             return isTalking ? steadyTalking : quiet
         }
         // Speech sits low on the linear scale; the curve gives it room.
-        return quiet + (1 - quiet) * pow(level, 0.6)
+        let heard = max(level - noise, 0) / (1 - noise)
+        return quiet + (1 - quiet) * pow(heard, 0.6)
     }
 }
 

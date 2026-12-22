@@ -27,7 +27,7 @@ struct ScreenshotTests {
             headline: "A mic indicator\nyou can trust",
             detail: "The cat fills with green as you talk, so you always know when your mic is live."
         ) {
-            popover(app: app, page: .main, glyph: .unmuted)
+            popover(app: app, page: .main, glyph: .talking)
         })
     }
 
