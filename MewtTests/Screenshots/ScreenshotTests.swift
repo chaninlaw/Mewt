@@ -25,7 +25,7 @@ struct ScreenshotTests {
         try await save("01-hero-unmuted", Artboard(
             eyebrow: "Menu bar mic control",
             headline: "A mic indicator\nyou can trust",
-            detail: "Mewt lives in your menu bar and shows, at a glance, whether your microphone is live."
+            detail: "The cat fills with green as you talk, so you always know when your mic is live."
         ) {
             popover(app: app, page: .main, glyph: .unmuted)
         })
@@ -85,6 +85,19 @@ struct ScreenshotTests {
             detail: "No subscriptions and nothing locked. An optional one-time tip keeps the cat fed."
         ) {
             popover(app: app, page: .support, glyph: .unmuted)
+        })
+    }
+
+    @Test func shot07FloatingCat() async throws {
+        let app = makeAppState()
+        app.smoothedAmplitude = 0.4
+        app.overlayVisible = true
+        try await save("07-floating-cat", Artboard(
+            eyebrow: "Always in sight",
+            headline: "Keep the cat\non your screen",
+            detail: "Drag it out of the popover and it stays on top of your meeting. Click it to mute."
+        ) {
+            FloatingCatStage().environment(app)
         })
     }
 

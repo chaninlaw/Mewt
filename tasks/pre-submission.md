@@ -75,7 +75,7 @@ Support Mewt includes 3 optional consumable in-app purchases (tips) under
 guideline 3.1.1. Tips unlock no functionality or digital content; all
 features of the app remain 100% free. The app makes no direct network
 calls and does not require the outgoing network entitlement. To find the
-tips: open the popover and click the heart icon in the footer.
+tips: open the popover and click the heart icon at the top.
 
 How to test:
 1. Launch the app. A cat-face icon appears in the menu bar (top-right).
@@ -88,17 +88,19 @@ How to test:
 4. The popover transitions to the main page. You will see:
    - The cat mascot (status indicator)
    - A Mute/Unmute button
-   - The current input level (a horizontal bar)
-   - Hotkey hints
+   - The cat fills with green as you talk (the input level)
+   - Pin, Support (heart) and Settings (gear) buttons at the top
 5. Click "Mute" — your system audio input goes silent across all apps
    (verified via System Settings > Sound > Input or any meeting app).
 6. Click "Unmute" — input restored.
 7. Hotkeys (default):
    - Toggle Mute: ⌥M (Option + M)
    - Push-to-Talk: ⌥Space (hold to temporarily unmute)
-   You can change these under "Settings…" inside the popover.
+   You can change these in Settings (the gear in the popover).
 8. Right-click the menu-bar icon to toggle mute without opening the
    popover.
+9. Optional: drag the cat out of the popover, or click the pin, to keep
+   it on screen. Click it to mute; point at it and click X to remove it.
 
 Permissions:
 - Microphone access is required only to control the mute state and
@@ -117,6 +119,7 @@ Support: https://mewt.nin-070.workers.dev/
 - [x] No TODO/FIXME comments in source (`grep -rn "TODO\|FIXME" Mewt/` clean)
 - [x] Bundle name in Finder reads **"Mewt Mic"** (current `PRODUCT_NAME`) — decision: keep `Mewt Mic` for App Store discoverability ("Mic" in app name helps users searching for "mute mic"/"microphone")
 - [x] `MARKETING_VERSION = 1.0`, `CURRENT_PROJECT_VERSION = 1` — first submission, no prior build to clash with
+- [x] 1.1.0: `MARKETING_VERSION = 1.1.0`, `CURRENT_PROJECT_VERSION = 2`. If App Store Connect already has a build 2 or higher, go one above it
 
 ## 8. Support Mewt (tips) — 1.0 scope
 

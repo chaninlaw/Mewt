@@ -212,3 +212,36 @@ struct MenuBarStatesStage: View {
         .wallpaperCard()
     }
 }
+
+/// Shot 7: the floating cat over a full-screen call, where there is no menu
+/// bar to look at.
+struct FloatingCatStage: View {
+    private let tile = Color(hex: 0x3A3A37)
+
+    var body: some View {
+        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+            ForEach(0..<2, id: \.self) { _ in
+                GridRow {
+                    ForEach(0..<2, id: \.self) { _ in
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 46))
+                            .foregroundStyle(.white.opacity(0.22))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(tile, in: .rect(cornerRadius: 12))
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(height: 420)
+        .background(Color(hex: 0x232321))
+        .overlay(alignment: .bottomTrailing) {
+            // The real view, enlarged to read at App Store thumbnail size.
+            OverlayContentView(hover: OverlayHover())
+                .scaleEffect(1.5, anchor: .bottomTrailing)
+                .padding(20)
+        }
+        .clipShape(.rect(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.12), radius: 30, y: 16)
+    }
+}

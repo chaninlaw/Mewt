@@ -1,7 +1,7 @@
 # Mewt 1.1.0: popup ใหม่และแมวลอย
 
 - **วันที่:** 2026-12-22
-- **สถานะ:** อนุมัติแล้ว โค้ด PR 1 ถึง 4 เสร็จแล้ว (เหลือทดสอบด้วยมือ) ต่อไปคือ PR 5
+- **สถานะ:** อนุมัติแล้ว โค้ด PR 1 ถึง 5 เสร็จแล้ว เหลือทดสอบด้วยมือก่อน submit
 - **แบบร่าง:** [mewt-1.1-popup-mockup.html](mewt-1.1-popup-mockup.html) เลือก **แบบ B** (แมวเป็นมาตรวัดเสียง)
 - **หลักการ:** [PRODUCT.md](../../PRODUCT.md)
 
@@ -91,9 +91,11 @@
 
 ### PR 5: เตรียมปล่อย
 
-- [ ] เพิ่ม version เป็น 1.1.0 และเพิ่มเลข build
-- [ ] แก้ `tasks/screenshots.md` กับ `ScreenshotTests` แล้วสร้าง screenshots ใหม่ทั้ง 6 ภาพ
-- [ ] อัปเดต description, What's New และเว็บ แล้วทดสอบบน Mac จริงก่อน submit
+- [x] เพิ่ม version เป็น 1.1.0 และเพิ่มเลข build เป็น 2
+- [x] แก้ `tasks/screenshots.md` กับ `ScreenshotTests` แล้วสร้าง screenshots ใหม่ทั้ง 6 ภาพ และเพิ่มภาพที่ 7 (แมวลอย)
+- [x] อัปเดต description, What's New, review notes และเว็บ
+- [ ] ทดสอบบน Mac จริงก่อน submit
+- [ ] merge เข้า `main` ตอนที่ 1.1.0 ผ่านรีวิวแล้ว เพราะเว็บ deploy ทันทีที่ merge และเนื้อหาใหม่พูดถึงฟีเจอร์ที่ 1.0 ยังไม่มี
 
 ## Test ด้วยมือก่อนปล่อย
 

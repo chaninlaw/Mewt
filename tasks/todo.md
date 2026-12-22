@@ -8,7 +8,7 @@
 - [x] PR 2: Theme และแมววัดเสียง
 - [ ] PR 3: Popup ใหม่ทุกหน้า: โค้ดและ test เสร็จ เหลือ VoiceOver กับซื้อ tip ใน sandbox
 - [ ] PR 4: แมวลอย: โค้ดและ test เสร็จ เหลือลองลากด้วยเมาส์จริง, full screen, หลายจอ
-- [ ] PR 5: เตรียมปล่อย
+- [ ] PR 5: เตรียมปล่อย: version, screenshots, listing และเว็บเสร็จ (237 tests ผ่าน, archive ผ่าน) เหลือทดสอบด้วยมือแล้ว submit
 
 ## Now — Code-rendered App Store screenshots (2026-11-19)
 
