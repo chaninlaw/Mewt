@@ -18,6 +18,5 @@ tasks/screenshots/
 # Local debug scripts & outputs
 scripts/debug/
 
-# Local tooling / Xcode Cloud workspace metadata
-t3.json
+# Xcode Cloud workspace metadata
 Mewt.xcodeproj/xcshareddata/xcodecloud/
