@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Renders the App Store screenshots from the real SwiftUI views and drops
-# them in tasks/screenshots/. See tasks/screenshots.md.
+# them in assets/screenshots/. See tasks/screenshots.md.
 #
 #   scripts/screenshots.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$ROOT/tasks/screenshots"
+OUT="$ROOT/assets/screenshots"
 # The test host is sandboxed; its tmp dir is inside the app container.
 RENDERED="$HOME/Library/Containers/com.chaninlaw.Mewt/Data/tmp/MewtScreenshots"
 

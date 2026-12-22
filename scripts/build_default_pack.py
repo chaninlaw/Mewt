@@ -8,7 +8,7 @@ stitches into a horizontal sprite strip, and emits sprite.json + manifest.json
 
 Source pixel density is 1:1 (no upscaling), so the crop preserves art exactly.
 
-Defaults assume the repo layout (src=assets/CatMascot/animations,
+Defaults assume the repo layout (src=assets/archived/CatMascot/animations,
 dest=Mewt/Resources/Mewt-Default.mewtpet). Pass --src/--dest to build
 a different pack (e.g. a Plus-tier pack from another asset folder).
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_SRC  = REPO / "assets" / "CatMascot" / "animations"
+DEFAULT_SRC  = REPO / "assets" / "archived" / "CatMascot" / "animations"
 DEFAULT_DEST = REPO / "Mewt" / "Resources" / "Mewt-Default.mewtpet"
 
 # Source-folder → engine pose tag, in sheet order. Frame count discovered at runtime.

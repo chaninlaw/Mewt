@@ -13,7 +13,7 @@ __pycache__/
 *.pyc
 
 # App Store screenshots (large; regenerated via scripts/screenshots.sh)
-tasks/screenshots/
+assets/screenshots/
 
 # Local debug scripts & outputs
 scripts/debug/

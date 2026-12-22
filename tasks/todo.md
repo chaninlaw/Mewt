@@ -17,7 +17,7 @@ Manual captures were blurry (1x popover upscaled) and outdated (no ♥ footer). 
 - [x] `ContentView(initialPage:)` + internal setter for `micPermissionState` (fixture hooks, no behaviour change)
 - [x] `MewtTests/Screenshots/`: artboard view, menu-bar strip, popover chrome, 3x renderer (RGB, no alpha, sRGB)
 - [x] `ScreenshotTests` gated by `MEWT_SCREENSHOTS` env (skipped in normal runs), writes to the sandbox tmp dir
-- [x] `scripts/screenshots.sh`: run the suite, copy PNGs into `tasks/screenshots/`, verify with `sips`
+- [x] `scripts/screenshots.sh`: run the suite, copy PNGs into `assets/screenshots/`, verify with `sips`
 - [x] 6 shots: 01 hero (talking) · 02 muted · 03 settings/hotkeys · 04 welcome/privacy · 05 menu-bar states · 06 support
 - [x] Rewrite `tasks/screenshots.md` around the pipeline; update `tasks/app-store-listing.md` / ASC guide references
 - [x] Full test suite green; review every PNG by eye
@@ -233,4 +233,4 @@ Plans:
 
 Lessons: `tasks/lessons.md`
 
-Asset pipeline: `scripts/build_default_pack.py` (reads `assets/CatMascot/animations/` from PixelLab → emits `Mewt/Resources/Mewt-Default.mewtpet/`). Accepts `--src` / `--dest` to build alternate packs from other folders; defaults match the repo layout.
+Asset pipeline: `scripts/build_default_pack.py` (reads `assets/archived/CatMascot/animations/` from PixelLab → emits `Mewt/Resources/Mewt-Default.mewtpet/`). Accepts `--src` / `--dest` to build alternate packs from other folders; defaults match the repo layout.

@@ -7,7 +7,7 @@ import Testing
 /// Skipped in normal test runs. Generate with `scripts/screenshots.sh`.
 ///
 /// The test host is sandboxed, so PNGs land in the app container's tmp
-/// dir; the script copies them into `tasks/screenshots/`.
+/// dir; the script copies them into `assets/screenshots/`.
 @Suite(
     "App Store screenshots",
     .serialized,

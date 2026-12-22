@@ -51,7 +51,7 @@ Open the existing Treat product and confirm:
 
 ## 3. Review screenshot (all three)
 
-Apple wants one screenshot per IAP showing the purchase in the app. The same image works for all three: **`tasks/screenshots/06-support.png`** (the Support page with the 3 tips, 2880×1800, no alpha).
+Apple wants one screenshot per IAP showing the purchase in the app. The same image works for all three: **`assets/screenshots/06-support.png`** (the Support page with the 3 tips, 2880×1800, no alpha).
 
 1. If it's missing or the UI changed, regenerate: `scripts/screenshots.sh`
 2. Upload it under **Review Information → Screenshot** on each of the three products
@@ -79,7 +79,7 @@ Sources: [Submit an In-App Purchase](https://developer.apple.com/help/app-store-
 
 ### 5b. macOS version page (sidebar → macOS App → **1.0 Prepare for Submission**)
 
-1. **Product Page Information → App Previews and Screenshots** tab → **Mac** tab → drag in the 6 PNGs from `tasks/screenshots/` in order 01…06. (Or upload them in sidebar **Asset Library** → ＋ → *Previews and Screenshots*, then use **Browse Assets** here)
+1. **Product Page Information → App Previews and Screenshots** tab → **Mac** tab → drag in the 6 PNGs from `assets/screenshots/` in order 01…06. (Or upload them in sidebar **Asset Library** → ＋ → *Previews and Screenshots*, then use **Browse Assets** here)
 2. Same section, English (U.S.): **Promotional Text**, **Description**, **Keywords**, **Support URL**, Marketing URL blank. There is no *What's New* field on a first version; that text waits for 1.0.1
 3. **General / Version information**: Copyright `2026 <your legal name>` (shown on the store as-is); Version `1.0`
 4. **Build** → **Add Build** → pick **1.0 (1)** → answer export compliance (uses no non-exempt encryption → *None of the algorithms mentioned above*) if asked

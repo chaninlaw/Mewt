@@ -84,7 +84,7 @@ mute mic, microphone, meeting companion, desk pet, mic indicator, push to talk, 
 ### รูปลักษณ์ (ที่ 1.0 ship)
 
 - Pixel-art แมวโทน neutral (ขาวนุ่ม/ดำนุ่ม) ขนาด ~80pt ใน popover hero card, ~18pt ใน menu bar
-- Source asset: `assets/CatMascot/rotations/south.png` (92×92 pixel-art sprite)
+- Source asset: `assets/archived/CatMascot/rotations/south.png` (92×92 pixel-art sprite)
 - ตัวแอป SF Symbol-based badge ตามสถานะ (ขณะที่ bundled animated pack ยัง dark-launched)
 
 ### สถานะ (เปลี่ยนตาม mic + amplitude)

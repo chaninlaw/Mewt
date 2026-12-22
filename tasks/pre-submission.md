@@ -60,7 +60,7 @@ Repeat with **Deny** at the system dialog:
 - [x] **Privacy Practices** answered: **Data Not Collected** (no analytics, no network)
 - [x] **Support URL** — `https://mewt.nin-070.workers.dev/` (Cloudflare Workers, source in `site/`)
 - [x] **Privacy Policy URL** — `https://mewt.nin-070.workers.dev/privacy.html`
-- [x] **Screenshots**: 6 code-rendered artboards in `tasks/screenshots/` (`01-hero-unmuted` … `06-support`), 2880×1800 PNG/sRGB/no-alpha. Regenerate with `scripts/screenshots.sh` after any UI change (see `tasks/screenshots.md`). Ready to upload from disk
+- [x] **Screenshots**: 6 code-rendered artboards in `assets/screenshots/` (`01-hero-unmuted` … `06-support`), 2880×1800 PNG/sRGB/no-alpha. Regenerate with `scripts/screenshots.sh` after any UI change (see `tasks/screenshots.md`). Ready to upload from disk
 - [x] **App description** — do **NOT** mention "Mewt Plus $4.99/year" or any paid tier. 1.0 is free with optional tips (see §8) — call them "tips" / "Support Mewt", never "donations"
 - [x] **Keywords** — copy from `tasks/app-store-listing.md` (canonical, 81/100 chars)
 
@@ -132,7 +132,7 @@ Spec: `docs/specs/2026-10-19-mewt-support-and-feedback-design.md`. Manual test: 
 - [x] **Report a Bug** — Email / GitHub Issues buttons in Settings with sanitized diagnostics (spec §6), plus `.github/ISSUE_TEMPLATE/bug_report.yml` + `config.yml` — `AppDiagnostics` + `ReportBugSection`, `AppDiagnosticsTests`
   - [ ] Click Email… and GitHub Issues… by hand once — draft opens with diagnostics; GitHub form's Diagnostics field is prefilled (needs the templates pushed to `main`)
 - [x] **Paid Applications Agreement** active in App Store Connect, with banking + tax info filled — IAPs can't go live without it, even in a free app
-- [x] **Create 3 consumables in ASC** (Treat exists 2026-11-19; Tuna Can + Cat Tower to go, see `tasks/app-store-connect-tips.md`) — `com.chaninlaw.Mewt.tip.treat` (฿35), `.tuna` (฿99), `.tower` (฿349); each with reference name, en-US display name, description containing "Tip", and a 2880×1800 no-alpha review screenshot of the Support page (`tasks/screenshots/06-support.png`)
+- [x] **Create 3 consumables in ASC** (Treat exists 2026-11-19; Tuna Can + Cat Tower to go, see `tasks/app-store-connect-tips.md`) — `com.chaninlaw.Mewt.tip.treat` (฿35), `.tuna` (฿99), `.tower` (฿349); each with reference name, en-US display name, description containing "Tip", and a 2880×1800 no-alpha review screenshot of the Support page (`assets/screenshots/06-support.png`)
 - [x] **Submitted for review 2026-11-19 18:36** — one macOS submission (ID `648a558c-fdec-491e-ae03-ff8766e0d6bb`) with 1.0 (1) + Treat, Tuna Can, Cat Tower, all *Waiting for Review*. Was: **Put the 3 IAPs and 1.0 into one draft submission** (Add for Review on each, since Jul 2026 there's no IAP picker on the version page) before pressing Submit for Review — `tasks/app-store-connect-tips.md` §5c
 - [x] **1.1.0 submitted 2026-12-23 01:44**: withdrew the waiting 1.0 submission, then submitted 1.1.0 (2) + the 3 tips together, all *Waiting for Review*. Tip review screenshots and notes now match the new Support page; age rating questions Shared Location and Dating answered No (still 4+). Release is **manual** after approval
 - [x] **1.1.0 resubmitted 2026-12-23 with build 3**: withdrew build 2 to ship the new app icon (off-white cat on graphite, `Mewt/AppIcon.icon`). Same 3 tips in the submission. Nin tested build 3 through TestFlight first; send later test builds there with `scripts/testflight.sh`

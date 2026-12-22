@@ -6,7 +6,7 @@
 scripts/screenshots.sh
 ```
 
-That's it. The script renders every shot, copies the PNGs into `tasks/screenshots/`, and checks each one is 2880×1800, RGB, no alpha. Upload them to App Store Connect in filename order.
+That's it. The script renders every shot, copies the PNGs into `assets/screenshots/`, and checks each one is 2880×1800, RGB, no alpha. Upload them to App Store Connect in filename order.
 
 ---
 
@@ -51,14 +51,14 @@ Shot 6 doubles as the **IAP review screenshot** for all three tips (`tasks/app-s
 
 The floating cat in shot 7 is the real view drawn at 1.5x, so it reads in a small App Store thumbnail.
 
-The 1.0 set is kept in `tasks/screenshots/v1.0/`. The script overwrites the files next to it.
+The 1.0 set is kept in `assets/screenshots/v1.0/`. The script overwrites the files next to it.
 
 ## Changing things
 
 - **Caption or state:** edit the matching `@Test` in `ScreenshotTests.swift`, re-run the script.
 - **New shot:** add a `@Test`, give the file a numbered name, add a row above.
 - **Layout or colours:** `ScreenshotArtboard.swift`. The popover arrow points at `MenuBarStrip.catCenterFromTrailing`; if you change the menu-bar items, adjust that constant.
-- **Look at a shot quickly:** `open tasks/screenshots/01-hero-unmuted.png`.
+- **Look at a shot quickly:** `open assets/screenshots/01-hero-unmuted.png`.
 
 ## Sanity check before upload
 

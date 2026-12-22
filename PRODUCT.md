@@ -69,7 +69,9 @@ One control and one indicator for the microphone itself, independent of any meet
 
 ## Evidence on Hand
 
-- App Store screenshots: `tasks/screenshots/`
+- Logo: `assets/icon.png`, 1024×1024, exported from `Mewt/AppIcon.icon`. After changing the icon, export it again:
+  `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" Mewt/AppIcon.icon --export-image --output-file assets/icon.png --platform macOS --rendition Default --width 1024 --height 1024 --scale 1`
+- App Store screenshots: `assets/screenshots/`
 - Listing copy: `tasks/app-store-listing.md`
 - Mascot assets: `Mewt/Assets.xcassets/`
 - No testimonials, reviews, press or usage numbers exist. Do not invent them.
