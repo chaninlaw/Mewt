@@ -1,0 +1,31 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.173,0.176,0.173,1.0",
+      "srgb:0.071,0.075,0.071,1.0"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "cat.svg",
+          "name": "cat"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

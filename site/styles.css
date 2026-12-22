@@ -41,7 +41,6 @@ header {
 header img {
   width: 56px;
   height: 56px;
-  image-rendering: pixelated;
 }
 
 header .title {
