@@ -100,7 +100,7 @@ DESIGNED FOR MEETING-HEAVY WORK
 
 REQUIREMENTS
 
-macOS 14 (Sonoma) or later.
+macOS Tahoe 26.4 or later.
 
 Privacy policy: https://mewt.nin-070.workers.dev/privacy.html
 Support: https://mewt.nin-070.workers.dev/

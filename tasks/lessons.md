@@ -176,6 +176,12 @@
 
 ### Hybrid mute strategy: Bluetooth ต้อง HAL mute + volume=0; wired ใช้ HAL mute เท่านั้น (volume คงเดิม)
 
+**Superseded (2026-12-22):** เลิกใช้ hybrid แล้ว ทุก device ได้ทั้ง `mute=1` และ `volume=0` อีกครั้ง (`InputDeviceMuter`) เพราะเหตุผลเดียวที่เว้น volume ของ wired คือ talk-while-muted ซึ่ง retire ไปแล้ว และ volume ถูกคืนตอน unmute จึงไม่กระทบ level meter ข้อที่ต้องจำต่อ:
+- **ห้ามรวมผลหลาย device เป็น `Bool` ตัวเดียว** (`anySuccess`) เพราะ UI จะขึ้น Muted ทั้งที่บางไมค์ยังเปิด ให้คืนผลราย device และอ่านค่ากลับมายืนยัน
+- **`noErr` แปลว่ารับคำสั่ง ไม่ใช่ทำแล้ว** driver บางตัว apply ช้า จึงมีสถานะ `.pending` แล้วเช็กซ้ำก่อนเตือน
+- **Bluetooth volume 0 ไม่นับว่าเงียบ**
+- **บันทึก volume ลง `UserDefaults` ด้วย device UID ก่อนตั้งเป็น 0** เพราะ CoreAudio จำค่านี้หลังแอปปิด และ `AudioDeviceID` เปลี่ยนได้
+
 **Status (2026-05-07):** บทเรียนนี้ยังคงใช้ guidance เรื่อง mute strategy ได้, แต่ "wired = mute=1 only เพื่อ talk-while-muted detection" ส่วนนี้ obsolete แล้ว — feature ถูก retire ใน 2026-05-07 (ดูบทเรียน "Apple-side privacy enforcement" ด้านบน). Wired branch ยังใช้ `mute=1` only เพราะเหตุผลเดิม (volume=0 silence tap บน USB หลายตัว — ไม่ดีต่อ amplitude monitoring ที่ขับ mascot animation), แค่ "talk-while-muted alarm" ไม่อยู่แล้ว
 
 
@@ -260,3 +266,12 @@
 - **Alternative:** `init(dep: (any Foo)? = nil)` แล้ว `self.dep = dep ?? RealFoo()` ใน body — ก็ได้แต่ต้องระวัง accidental nil pass
 - **Why (incident 2026-04-25):** Tier 2 DI refactor `AppState.init(muteController: any MicMuteControlling = MicMuteController(), ...)` → fail แม้ `AppState` คือ `@MainActor`. Fix ด้วย convenience init pattern
 - **How to apply:** ทุกครั้งที่อยากให้ caller ไม่ต้องระบุ deps ใน production แต่ test inject mocks ได้ → 2-init pattern คือ idiomatic Swift, ไม่ใช่ workaround
+
+---
+
+### `AVAudioEngine` ที่ start ไม่ขึ้นเพราะ format เก่า ต้องสร้าง engine ใหม่
+
+- **Trigger:** เปิดแอปตอนไม่มีไมค์ แล้วต่อ AirPods ทีหลัง
+- **Symptom:** `start()` ล้มด้วย -10868 ทุกครั้ง (hardware 1 ch 24 kHz แต่ tap ยังเป็น 2 ch 44.1 kHz) `reset()` แล้วลองซ้ำก็ไม่หาย
+- **Rule:** ถ้า start ล้มเหลว ให้สร้าง engine ใหม่แล้วลองอีกครั้ง ห้ามสร้างใหม่แทน engine ที่กำลังรันอยู่ เพราะเคย crash
+- **Why (incident 2026-12-22):** Nin ต่อ AirPods แล้วแอปขึ้น No microphone ทั้งที่ browser ใช้ไมค์ได้ log หลังแก้ยืนยันว่ากู้คืนได้
