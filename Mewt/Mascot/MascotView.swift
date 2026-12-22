@@ -19,7 +19,7 @@ struct MascotView: View {
 
     var body: some View {
         if pack.id == SymbolPackSource.packId {
-            VectorPoseView(status: status, size: size)
+            VectorPoseView(status: status, amplitude: amplitude, size: size)
         } else {
             PoseRenderer(
                 status: status,

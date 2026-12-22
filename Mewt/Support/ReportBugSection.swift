@@ -9,7 +9,7 @@ struct ReportBugSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Report a Bug").font(.subheadline.weight(.semibold))
+            Text("Report a Bug").fontWeight(.semibold)
 
             HStack {
                 Button("Email…") { open(\.mailtoURL) }
@@ -18,8 +18,8 @@ struct ReportBugSection: View {
             .controlSize(.small)
 
             Text("Opens a draft in your email app or a GitHub page in your browser. Nothing is sent until you choose to send it. Address: \(AppDiagnostics.supportEmail)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.secondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }

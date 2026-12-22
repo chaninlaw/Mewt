@@ -80,4 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Menu-bar app: no Dock icon, no main window — the popover is the UI.
         NSApp.setActivationPolicy(.accessory)
     }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // No tray means `start()` never ran (unit tests): leave the mic alone.
+        guard tray != nil else { return }
+        appState?.shutDown()
+    }
 }

@@ -8,6 +8,8 @@ enum PoseTagMapping {
         switch status {
         case .unmuted:    return .unmuted
         case .muted:      return .muted
+        // The mic is live, so never show the resting pose.
+        case .partlyMuted: return .unmuted
         case .talking:    return .talking
         case .pushToTalk: return .pushToTalk
         }

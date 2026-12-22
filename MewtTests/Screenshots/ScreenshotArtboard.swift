@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+@testable import Mewt
 
 /// Brand palette, shared with `site/styles.css`.
 enum Brand {
@@ -9,7 +10,6 @@ enum Brand {
     static let inkMuted = Color(hex: 0x6E6E6A)
     static let wallpaperTop = Color(hex: 0xE4E0D8)
     static let wallpaperBottom = Color(hex: 0xC2BCB1)
-    static let popover = Color(hex: 0x2A2A2C)
 }
 
 extension Color {
@@ -121,7 +121,7 @@ struct MenuBarStrip: View {
                 .renderingMode(.template)
                 .resizable()
                 .frame(width: 18, height: 18)
-                .foregroundStyle(glyph == .pushToTalk ? Color.blue : Brand.ink)
+                .foregroundStyle(Brand.ink)
                 .frame(width: 30, height: 22)
                 .background(highlighted ? Color.white.opacity(0.45) : .clear, in: .rect(cornerRadius: 5))
             Image(systemName: "wifi")
@@ -146,12 +146,12 @@ struct PopoverFrame<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        let shape = PopoverShape(arrowX: 280 - (MenuBarStrip.catCenterFromTrailing - PopoverLayout.trailingInset))
+        let shape = PopoverShape(arrowX: Theme.width - (MenuBarStrip.catCenterFromTrailing - PopoverLayout.trailingInset))
         content
             .fixedSize(horizontal: false, vertical: true)
             .environment(\.colorScheme, .dark)
             .padding(.top, PopoverShape.arrowHeight)
-            .background(shape.fill(Brand.popover))
+            .background(shape.fill(Theme.backgroundTop))
             .overlay(shape.stroke(.white.opacity(0.14), lineWidth: 1))
             .clipShape(shape)
             .shadow(color: .black.opacity(0.35), radius: 22, y: 12)

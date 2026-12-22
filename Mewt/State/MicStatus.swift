@@ -7,6 +7,8 @@ import Foundation
 enum MicStatus: Equatable, CaseIterable {
     case unmuted
     case muted
+    /// The user asked for mute, but at least one mic is still live.
+    case partlyMuted
     case talking
     case pushToTalk
 }
@@ -16,6 +18,7 @@ extension MicStatus {
         switch self {
         case .unmuted:    "Unmuted"
         case .muted:      "Muted"
+        case .partlyMuted: "Not fully muted"
         case .talking:    "Talking"
         case .pushToTalk: "Push-to-Talk"
         }
@@ -25,6 +28,7 @@ extension MicStatus {
         switch self {
         case .unmuted:    "😺"
         case .muted:      "😴"
+        case .partlyMuted: "🙀"
         case .talking:    "😸"
         case .pushToTalk: "🗣️"
         }
@@ -41,9 +45,10 @@ extension MicStatus {
         }
     }
 
-    /// State-specific badge composited over the main glyph. Currently
-    /// always `nil` — every state's signal is carried entirely by the
-    /// main glyph or its animation cycle. Kept as an extension point
-    /// in case a future state needs an overlay affordance.
-    var menuBarBadgeSymbol: String? { nil }
+    /// SF Symbol composited over the main glyph. Only `partlyMuted` needs
+    /// one: every other state is carried by the glyph or its animation, but
+    /// a warning can't rely on color alone.
+    var menuBarBadgeSymbol: String? {
+        self == .partlyMuted ? "exclamationmark.circle.fill" : nil
+    }
 }

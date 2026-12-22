@@ -65,6 +65,106 @@ struct AppStateTests {
         #expect(app.isMuted == true)
     }
 
+    @Test("One refusing mic warns by name and keeps the others muted")
+    func partialMuteWarns() {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(), .stub(.failed, name: "USB Mic")]
+        app.toggleMute()
+        #expect(app.status == .partlyMuted)
+        #expect(app.muteWarning == "USB Mic is still on")
+        #expect(app.isMuted == true, "intent is kept, so the next toggle unmutes")
+
+        app.toggleMute()
+        #expect(app.status == .unmuted)
+        #expect(app.muteWarning == nil)
+    }
+
+    @Test("Several refusing mics are all named")
+    func partialMuteNamesAll() {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(), .stub(.failed, name: "USB Mic"), .stub(.failed, name: "Webcam")]
+        app.toggleMute()
+        #expect(app.muteWarning == "USB Mic and Webcam are still on")
+    }
+
+    @Test("retryMute asks again and clears the warning")
+    func retryClearsWarning() {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(), .stub(.failed, name: "USB Mic")]
+        app.toggleMute()
+
+        mute.muteResults = [.stub(), .stub(name: "USB Mic")]
+        app.retryMute()
+        #expect(mute.muteCallCount == 2)
+        #expect(app.status == .muted)
+    }
+
+    @Test("A virtual device that can't mute only matters as the default input")
+    func virtualDeviceWarnsOnlyAsDefault() {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(), .stub(.failed, name: "BlackHole", isVirtual: true)]
+        app.toggleMute()
+        #expect(app.status == .muted)
+
+        mute.muteResults = [.stub(), .stub(.failed, name: "BlackHole", isVirtual: true, isDefault: true)]
+        mute.simulateDeviceChange()
+        #expect(app.status == .partlyMuted)
+    }
+
+    @Test("Releasing push-to-talk onto a refusing mic warns instead of showing Muted")
+    func pttReleaseFailureWarns() {
+        let (app, mute, _, _, _) = makeState()
+        app.toggleMute()
+        app.pttDown()
+        mute.muteShouldSucceed = false
+        app.pttUp()
+        #expect(app.status == .partlyMuted)
+    }
+
+    @Test("Plugging in a mic that refuses mute warns")
+    func hotPlugFailureWarns() {
+        let (app, mute, _, _, _) = makeState()
+        app.toggleMute()
+        mute.muteResults = [.stub(), .stub(.failed, name: "USB Mic")]
+        mute.simulateDeviceChange()
+        #expect(app.muteWarning == "USB Mic is still on")
+    }
+
+    @Test("No mic at all: toggling reports it and stays unmuted")
+    func noMicReverts() {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = []
+        app.toggleMute()
+        #expect(app.isMuted == false)
+        #expect(app.statusMessage == "No microphone detected")
+    }
+
+    @Test("A slow driver is checked again before warning")
+    func pendingMuteIsVerified() async throws {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(), .stub(.pending, name: "AirPods")]
+        mute.verifyResults = [.stub(), .stub(.failed, name: "AirPods")]
+        app.toggleMute()
+        #expect(app.status == .muted, "no warning flash while the driver settles")
+
+        try await Task.sleep(for: .seconds(1.2))
+        #expect(mute.verifyCallCount == 1)
+        #expect(app.muteWarning == "AirPods is still on")
+    }
+
+    @Test("Unmuting cancels a scheduled check")
+    func unmuteCancelsVerification() async throws {
+        let (app, mute, _, _, _) = makeState()
+        mute.muteResults = [.stub(.pending)]
+        app.toggleMute()
+        app.toggleMute()
+        // Unmuting itself reads the devices once, for the mic list.
+        let readsAfterUnmute = mute.verifyCallCount
+        try await Task.sleep(for: .seconds(1.2))
+        #expect(mute.verifyCallCount == readsAfterUnmute)
+        #expect(app.status == .unmuted)
+    }
+
     // MARK: - Push-to-talk
 
     @Test("PTT during muted: unmutes on down, re-mutes on up")
@@ -141,13 +241,14 @@ struct AppStateTests {
         #expect(app.isMuted == true)
 
         // Now simulate a device hot-plug where the device list briefly
-        // empties out: `mute()` returns false. The handler must NOT
+        // empties out: `mute()` has nothing to report. The handler must NOT
         // call `.muteFailed` on the state machine here — that would
         // silently un-mute the user. The intent persists; the next
         // callback will re-apply when devices are back.
-        mute.muteShouldSucceed = false
+        mute.muteResults = []
         mute.simulateDeviceChange()
         #expect(app.isMuted == true, "mute intent must survive transient device-change failure")
+        #expect(app.status == .muted)
 
         // When devices come back (`mute()` succeeds again), state stays muted.
         mute.muteShouldSucceed = true
@@ -162,6 +263,22 @@ struct AppStateTests {
         let (app, _, level, _, _) = makeState()
         level.simulateLevel(0.42)
         #expect(app.inputLevel == 0.42)
+    }
+
+    @Test("A mic whose level can't be read is not reported as missing")
+    func levelFailureIsNotMissingMic() async throws {
+        let (app, mute, level, _, _) = makeState()
+        level.startError = AudioLevelMonitorError.engineStartFailed(NSError(domain: "test", code: -10868))
+        mute.simulateDeviceChange()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(app.levelMonitorFailed)
+        #expect(app.statusMessage == "Mic listener unavailable")
+
+        level.startError = nil
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(app.levelMonitorFailed == false)
+        #expect(app.inputAvailable)
+        #expect(app.statusMessage.isEmpty)
     }
 
     // MARK: - Talking state (amplitude gate while unmuted)
@@ -239,6 +356,15 @@ struct AppStateTests {
         #expect(app.pttActive == true)
         hotkeys.simulatePTTUp()
         #expect(app.pttActive == false)
+    }
+
+    @Test("shutDown() unmutes, so the mic isn't left silent after exit")
+    func shutDownUnmutes() {
+        let (app, mute, level, _, _) = makeState()
+        app.toggleMute()
+        app.shutDown()
+        #expect(mute.unmuteCallCount == 1)
+        #expect(level.stopCallCount == 1)
     }
 
     // MARK: - start() env guard
@@ -320,5 +446,32 @@ struct AppStateTests {
         first.overlayVisible = true
         let (second, _, _, _, _) = makeState(defaults: suite)
         #expect(second.overlayVisible == true)
+    }
+
+    // MARK: - Mic list
+
+    @Test("Mic list follows mute and unmute, without irrelevant virtual devices")
+    func micList() {
+        let (app, mute, _, _, _) = makeState()
+        let virtual = MicMuteResult.stub(.failed, name: "Aggregate", isVirtual: true)
+        mute.verifyResults = [.stub(.failed, name: "AirPods", isDefault: true), virtual]
+        mute.muteResults = [.stub(.muted, name: "AirPods", isDefault: true), virtual]
+
+        app.refreshLiveMics()
+        #expect(app.mics == [Mic(name: "AirPods", isDefault: true, isLive: true)])
+        app.toggleMute()
+        #expect(app.mics == [Mic(name: "AirPods", isDefault: true, isLive: false)])
+        #expect(app.status == .muted)
+        app.toggleMute()
+        #expect(app.mics == [Mic(name: "AirPods", isDefault: true, isLive: true)])
+        #expect(app.liveMics.isEmpty)
+    }
+
+    @Test("A refresh while muted doesn't mark mics as live")
+    func refreshWhileMuted() {
+        let (app, _, _, _, _) = makeState()
+        app.toggleMute()
+        app.refreshLiveMics()
+        #expect(app.status == .muted)
     }
 }

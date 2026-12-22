@@ -32,17 +32,21 @@ enum AudioLevelMonitorError: Error {
 /// mascot's amplitude-based reactions (`isTalkingNow` gate, smoothed
 /// amplitude for variable-fps animation).
 ///
-/// **Lifecycle:** a single `AVAudioEngine` instance lives for the whole
-/// process. We *don't* recreate it across `stop()` / `start()` because
+/// **Lifecycle:** one `AVAudioEngine` instance is reused across `stop()` /
+/// `start()`. We *don't* recreate a working engine because
 /// the audio I/O thread on the previous engine can still be processing
 /// a buffer when the new engine starts, which produced an
 /// `EXC_BAD_ACCESS` on Thread 13 the moment the user switched default
 /// inputs in System Settings. Format changes are handled by
 /// subscribing to `AVAudioEngine.configurationChangeNotification` and
 /// reinstalling the tap there — Apple's recommended pattern.
+///
+/// The one exception is an engine that failed to start: it has no I/O
+/// thread to race with, and it can hold a stale format forever (see
+/// `replaceEngine()`).
 final class AudioLevelMonitor: AudioLevelMonitoring {
     private let log = Logger(subsystem: "com.chaninlaw.Mewt", category: "LevelMonitor")
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private var running = false
     private var configChangeObserver: NSObjectProtocol?
 
@@ -50,8 +54,14 @@ final class AudioLevelMonitor: AudioLevelMonitoring {
     var onLevelUpdate: ((Float) -> Void)?
 
     init() {
-        // Subscribe once at init: AVAudioEngine fires this when its
-        // hardware config changes (sample rate, channel count, default
+        observeConfigurationChanges()
+    }
+
+    private func observeConfigurationChanges() {
+        if let configChangeObserver {
+            NotificationCenter.default.removeObserver(configChangeObserver)
+        }
+        // AVAudioEngine fires this when its hardware config changes (sample rate, channel count, default
         // device). We have to remove + reinstall the tap to keep up.
         configChangeObserver = NotificationCenter.default.addObserver(
             forName: NSNotification.Name.AVAudioEngineConfigurationChange,
@@ -75,6 +85,28 @@ final class AudioLevelMonitor: AudioLevelMonitoring {
 
     func start() throws {
         guard !running else { return }
+        do {
+            try startEngine()
+        } catch AudioLevelMonitorError.engineStartFailed {
+            replaceEngine()
+            try startEngine()
+            log.notice("Level monitor recovered with a new engine")
+        }
+    }
+
+    /// An engine created while no mic is connected keeps a placeholder
+    /// format (2 ch) on its input node. Once a mic with another format
+    /// shows up (AirPods: 1 ch, 24 kHz), every start fails with -10868, and
+    /// neither `reset()` nor reinstalling the tap clears it.
+    private func replaceEngine() {
+        let retired = engine
+        engine = AVAudioEngine()
+        observeConfigurationChanges()
+        // Outlive any callback still in flight from an earlier run.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { _ = retired }
+    }
+
+    private func startEngine() throws {
 
         // Probe TCC for mic access before we touch AVAudioEngine — the
         // engine returns the same generic `OSStatus = -10851` whether

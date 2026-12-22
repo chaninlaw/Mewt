@@ -12,9 +12,10 @@ struct MicStatusTests {
         }
     }
 
-    @Test("No state composites a badge — main glyph or animation carries the full signal")
-    func noBadgeForAnyState() {
-        for status in MicStatus.allCases {
+    @Test("Only the partly-muted warning composites a badge")
+    func badgeOnlyForWarning() {
+        #expect(MicStatus.partlyMuted.menuBarBadgeSymbol != nil)
+        for status in MicStatus.allCases where status != .partlyMuted {
             #expect(status.menuBarBadgeSymbol == nil,
                     "unexpected badge for \(status): \(String(describing: status.menuBarBadgeSymbol))")
         }

@@ -27,6 +27,7 @@ final class TrayController {
     /// the popover and menu-bar mascots stay loosely in step.
     private static let animationFps: Double = 12
     private static let animationFrameCount = 12
+    private static let stillFrameIndex = 5
 
     /// Popover behavior saved while a purchase sheet pins it open.
     private var behaviorBeforePin: NSPopover.Behavior?
@@ -54,6 +55,8 @@ final class TrayController {
         }
 
         popover.behavior = .transient
+        popover.appearance = NSAppearance(named: .darkAqua)
+        popover.hasFullSizeContent = true
         // Drive popover sizing from the hosting controller's preferred
         // content size, not by pre-setting `popover.contentSize`. The
         // pre-set + hosting-controller combo triggers AppKit's recursive
@@ -120,6 +123,7 @@ final class TrayController {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            appState.popoverWillOpen()
             // Activate so the popover takes focus instead of staying behind
             // the previously-active app.
             NSApp.activate(ignoringOtherApps: true)
@@ -133,6 +137,7 @@ final class TrayController {
     private func observeStatus() {
         withObservationTracking { [weak self] in
             _ = self?.appState.status
+            _ = self?.appState.muteWarning
         } onChange: {
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -154,16 +159,12 @@ final class TrayController {
         animationTimer = nil
 
         switch status {
-        case .talking:
-            startAnimation(button: button, framePrefix: "talk", tint: nil, label: status.label)
-        case .pushToTalk:
-            // Same `talk` frames as plain talking — accent tint is the
-            // only differentiator, which is enough at 18pt menu-bar size.
-            startAnimation(button: button, framePrefix: "talk", tint: .controlAccentColor, label: status.label)
+        case .talking, .pushToTalk:
+            startAnimation(button: button, framePrefix: "talk", label: status.label)
         default:
             renderStatic(button: button, status: status)
         }
-        button.toolTip = "\(status.label) — left-click to open, right-click to toggle mute"
+        button.toolTip = "\(appState.muteWarning ?? status.label) — left-click to open, right-click to toggle mute"
     }
 
     /// Draws the cat + state badge as a single template image. Used
@@ -174,25 +175,30 @@ final class TrayController {
             badge: status.menuBarBadgeSymbol,
             accessibilityDescription: status.label
         )
-        image?.isTemplate = true
         button.contentTintColor = nil
-        button.image = image
+        if status == .partlyMuted, let image {
+            // Template images ignore color, so bake the warning tint in.
+            button.image = Self.tinted(image, with: .systemOrange, label: status.label)
+        } else {
+            image?.isTemplate = true
+            button.image = image
+        }
     }
 
     /// Starts a repeating timer that swaps the status-item image
     /// through `<framePrefix>-1` … `<framePrefix>-12` on every tick.
-    /// `tint` is applied to the button; `nil` means use the system
-    /// default (template glyph in menu-bar text color). The first
-    /// frame renders synchronously so the bar doesn't flash the
-    /// previous state's icon while waiting for the timer to fire.
+    /// The first frame renders synchronously so the bar doesn't flash
+    /// the previous state's icon while waiting for the timer to fire.
+    /// With Reduce Motion on, one mid-cycle frame stands still instead.
     private func startAnimation(
         button: NSStatusBarButton,
         framePrefix: String,
-        tint: NSColor?,
         label: String
     ) {
-        animationFrameIndex = 0
-        renderAnimationFrame(button: button, framePrefix: framePrefix, tint: tint, label: label)
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        animationFrameIndex = reduceMotion ? Self.stillFrameIndex : 0
+        renderAnimationFrame(button: button, framePrefix: framePrefix, label: label)
+        guard !reduceMotion else { return }
         animationTimer = Timer.scheduledTimer(
             withTimeInterval: 1.0 / Self.animationFps,
             repeats: true
@@ -200,7 +206,7 @@ final class TrayController {
             Task { @MainActor [weak self] in
                 guard let self, let button = self.statusItem?.button else { return }
                 self.animationFrameIndex = (self.animationFrameIndex + 1) % Self.animationFrameCount
-                self.renderAnimationFrame(button: button, framePrefix: framePrefix, tint: tint, label: label)
+                self.renderAnimationFrame(button: button, framePrefix: framePrefix, label: label)
             }
         }
     }
@@ -208,7 +214,6 @@ final class TrayController {
     private func renderAnimationFrame(
         button: NSStatusBarButton,
         framePrefix: String,
-        tint: NSColor?,
         label: String
     ) {
         // The animation conveys itself through the cycling glyph; no
@@ -220,26 +225,14 @@ final class TrayController {
             badge: nil,
             accessibilityDescription: label
         )
-        // Template images on the menu bar are tinted by the system
-        // to match menu-bar text color and *ignore* `contentTintColor`,
-        // which means PTT's accent never showed up. For tinted states
-        // we bake the color into a non-template image; untinted states
-        // stay templated so they continue to flip with light/dark mode.
-        if let tint, let baseImage {
-            let tinted = Self.tinted(baseImage, with: tint, label: label)
-            tinted.isTemplate = false
-            button.contentTintColor = nil
-            button.image = tinted
-        } else {
-            baseImage?.isTemplate = true
-            button.contentTintColor = nil
-            button.image = baseImage
-        }
+        baseImage?.isTemplate = true
+        button.contentTintColor = nil
+        button.image = baseImage
     }
 
     /// Returns a non-template copy of `image` whose opaque pixels are
     /// filled with `color`. Used for menu-bar states that need a
-    /// custom color (e.g. PTT's accent tint) — see `renderAnimationFrame`.
+    /// custom color (the "not fully muted" warning) — see `renderStatic`.
     @MainActor
     private static func tinted(_ image: NSImage, with color: NSColor, label: String) -> NSImage {
         let size = image.size
