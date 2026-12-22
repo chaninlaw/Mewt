@@ -3,7 +3,7 @@ import AppKit
 /// `NSPanel` configured to float above every Space and over fullscreen
 /// apps without stealing focus from the foreground app.
 ///
-/// Phase 3 design rules:
+/// Design rules:
 /// - `.nonactivatingPanel` style mask + overridden `canBecomeKey/Main`
 ///   keep clicks from pulling the running meeting app's focus away.
 /// - `.statusBar` window level keeps the mascot above normal windows
@@ -28,8 +28,8 @@ final class OverlayWindow: NSPanel {
         hasShadow = false
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        // We drive drag manually from SwiftUI's DragGesture so we can
-        // distinguish a true drag from a click-with-tiny-jitter.
+        // `MouseDrag` moves the panel, so a click with a shaky hand still
+        // counts as a click.
         isMovableByWindowBackground = false
         ignoresMouseEvents = false
         hidesOnDeactivate = false

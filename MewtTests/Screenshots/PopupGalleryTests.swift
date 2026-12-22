@@ -56,6 +56,42 @@ struct PopupGalleryTests {
         try await save("4-pages", [page(app, .settings), page(app, .support), page(newcomer)])
     }
 
+    @Test func support() async throws {
+        let app = makeApp(mics: 1)
+        let failed = MockTipBackend()
+        failed.loadError = MockTipBackend.Failure()
+        let thanked = makeTipStore()
+        await thanked.loadProductsIfNeeded()
+        await thanked.purchase(thanked.products[0])
+        try await save("6-support", [
+            page(app, .support), page(app, .support, tips: thanked),
+            page(app, .support, tips: TipStore(backend: failed)),
+        ])
+    }
+
+    @Test func floating() async throws {
+        let quiet = makeApp(mics: 1)
+        let talking = makeApp(mics: 1)
+        talking.smoothedAmplitude = 0.35
+        let muted = makeApp(mics: 1)
+        muted.toggleMute()
+        let partly = makeApp(mics: 2, stuck: [1])
+        partly.toggleMute()
+        let row = HStack(spacing: 24) {
+            ForEach(Array([quiet, talking, muted, partly, makeApp(mics: 0)].enumerated()), id: \.offset) { index, app in
+                OverlayContentView(hover: { let hover = OverlayHover(); hover.isInside = index == 1; return hover }())
+                    .environment(app)
+                    .onAppear { app.overlayVisible = true }
+            }
+        }
+        .padding(16)
+        try await save("5-floating", [AnyView(VStack(spacing: 0) {
+            row.background(.white)
+            row.background(.black)
+            row.background(LinearGradient(colors: [.blue, .orange], startPoint: .leading, endPoint: .trailing))
+        })])
+    }
+
     private func makeApp(mics count: Int, stuck: Set<Int> = [], welcomeCompleted: Bool = true) -> AppState {
         let defaults = UserDefaults(suiteName: "PopupGalleryTests.\(UUID().uuidString)")!
         defaults.set(welcomeCompleted, forKey: "welcome.completed")
@@ -75,18 +111,22 @@ struct PopupGalleryTests {
         return app
     }
 
-    private func page(_ app: AppState, _ page: ContentView.Page = .main) -> AnyView {
+    private func page(_ app: AppState, _ page: ContentView.Page = .main, tips: TipStore? = nil) -> AnyView {
+        AnyView(
+            ContentView(initialPage: page)
+                .environment(app)
+                .environment(tips ?? makeTipStore())
+                .fixedSize(horizontal: false, vertical: true)
+                .clipShape(.rect(cornerRadius: 14))
+        )
+    }
+
+    private func makeTipStore() -> TipStore {
         let backend = MockTipBackend()
         backend.products = zip(TipStore.productIDs, ["Treat", "Tuna Can", "Cat Tower"]).map {
             TipProduct(id: $0, displayName: $1, displayPrice: "$2.99", price: 2.99)
         }
-        return AnyView(
-            ContentView(initialPage: page)
-                .environment(app)
-                .environment(TipStore(backend: backend))
-                .fixedSize(horizontal: false, vertical: true)
-                .clipShape(.rect(cornerRadius: 14))
-        )
+        return TipStore(backend: backend)
     }
 
     private func save(_ name: String, _ popups: [AnyView]) async throws {

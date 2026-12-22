@@ -19,6 +19,13 @@ struct AppStateTests {
         return (app, mute, level, hotkeys, suite)
     }
 
+    /// Fixed sleeps miss their moment when the main thread is busy.
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     // MARK: - Toggle mute
 
     @Test("toggleMute calls mute() and updates isMuted/status")
@@ -270,12 +277,12 @@ struct AppStateTests {
         let (app, mute, level, _, _) = makeState()
         level.startError = AudioLevelMonitorError.engineStartFailed(NSError(domain: "test", code: -10868))
         mute.simulateDeviceChange()
-        try await Task.sleep(for: .milliseconds(500))
+        try await waitUntil { app.levelMonitorFailed }
         #expect(app.levelMonitorFailed)
         #expect(app.statusMessage == "Mic listener unavailable")
 
         level.startError = nil
-        try await Task.sleep(for: .milliseconds(700))
+        try await waitUntil { app.inputAvailable }
         #expect(app.levelMonitorFailed == false)
         #expect(app.inputAvailable)
         #expect(app.statusMessage.isEmpty)
@@ -417,10 +424,10 @@ struct AppStateTests {
 
     // MARK: - Overlay visibility persistence (Phase 3)
 
-    @Test("First-run default for overlayVisible is true")
-    func overlayDefaultsTrue() {
+    @Test("The cat doesn't float until asked")
+    func overlayDefaultsOff() {
         let (app, _, _, _, _) = makeState()
-        #expect(app.overlayVisible == true)
+        #expect(app.overlayVisible == false)
     }
 
     @Test("Setting overlayVisible writes to UserDefaults")

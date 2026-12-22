@@ -4,6 +4,7 @@ import SwiftUI
 
 struct MainPage: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.catDragHandler) private var catDragHandler
     let onOpenSettings: () -> Void
     let onOpenSupport: () -> Void
 
@@ -13,7 +14,12 @@ struct MainPage: View {
         )
         VStack(spacing: 0) {
             header(summary)
-            HeroCat(isAvailable: summary.tone != .unavailable)
+            StatusCat(size: 124)
+                // The title right below says the same thing.
+                .accessibilityHidden(true)
+                .overlay {
+                    if let catDragHandler { CatDragSource(handler: catDragHandler) }
+                }
                 .padding(.top, 8)
             VStack(spacing: 3) {
                 Text(summary.title)
@@ -57,6 +63,11 @@ struct MainPage: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
+            let floats = appState.overlayVisible
+            Button(floats ? "Remove from screen" : "Keep on screen", systemImage: floats ? "pin.fill" : "pin") {
+                appState.overlayVisible.toggle()
+            }
+            .help(floats ? "Remove the cat from your screen" : "Keep the cat on your screen")
             Button("Support Mewt", systemImage: "heart", action: onOpenSupport)
                 .help("Support Mewt")
             Button("Settings", systemImage: "gearshape", action: onOpenSettings)
@@ -128,32 +139,6 @@ struct MainPage: View {
         case .warning: Theme.warning
         case .off, .unavailable: Theme.faint
         }
-    }
-}
-
-/// Its own view so level updates redraw the cat, not the whole page.
-private struct HeroCat: View {
-    @Environment(AppState.self) private var appState
-    let isAvailable: Bool
-
-    var body: some View {
-        Group {
-            if isAvailable {
-                MascotView(
-                    pack: appState.catalog.currentPack(),
-                    resources: appState.catalog.currentResources(),
-                    status: appState.status,
-                    amplitude: appState.smoothedAmplitude,
-                    size: 124
-                )
-            } else {
-                Image("cat").renderingMode(.template).resizable()
-                    .foregroundStyle(Theme.faint)
-                    .frame(width: 124, height: 124)
-            }
-        }
-        // The title right below says the same thing.
-        .accessibilityHidden(true)
     }
 }
 

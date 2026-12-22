@@ -1,3 +1,5 @@
+import AppKit
+import KeyboardShortcuts
 import Testing
 @testable import Mewt
 
@@ -115,5 +117,24 @@ struct CatMeterTests {
             CatMeter.fill(status: .unmuted, amplitude: $0, reduceMotion: true)
         })
         #expect(levels == [CatMeter.quiet, CatMeter.steadyTalking])
+    }
+}
+
+@MainActor
+@Suite("Settings and Support")
+struct SubPageTests {
+    @Test("The same shortcut for both actions is ambiguous, none is not")
+    func ambiguousShortcuts() {
+        let key = KeyboardShortcuts.Shortcut(.m, modifiers: .option)
+        #expect(ShortcutPair(toggleMute: key, pushToTalk: key).isAmbiguous)
+        #expect(!ShortcutPair(toggleMute: key, pushToTalk: .init(.space, modifiers: .option)).isAmbiguous)
+        #expect(!ShortcutPair(toggleMute: nil, pushToTalk: nil).isAmbiguous)
+    }
+
+    @Test("A bigger tip fills the cat more")
+    func tipFill() {
+        #expect((0..<3).map { SupportPage.fill(index: $0, count: 3) } == [0.4, 0.7, 1])
+        #expect(SupportPage.fill(index: 0, count: 1) == 1)
+        #expect(SupportPage.fill(index: nil, count: 0) == 0)
     }
 }

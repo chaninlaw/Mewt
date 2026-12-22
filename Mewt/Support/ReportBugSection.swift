@@ -1,28 +1,37 @@
 import AppKit
 import SwiftUI
 
-/// "Report a Bug" block at the bottom of Settings. Both buttons only open
-/// a draft (mail app / browser); nothing leaves the Mac until the user
-/// sends it themselves.
+/// The "Report a bug" rows in Settings. Both only open a draft (mail app /
+/// browser); nothing leaves the Mac until the user sends it themselves.
 struct ReportBugSection: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Report a Bug").fontWeight(.semibold)
-
-            HStack {
-                Button("Email…") { open(\.mailtoURL) }
-                Button("GitHub Issues… (public)") { open(\.githubIssueURL) }
-            }
-            .controlSize(.small)
-
-            Text("Opens a draft in your email app or a GitHub page in your browser. Nothing is sent until you choose to send it. Address: \(AppDiagnostics.supportEmail)")
-                .font(.system(size: 11))
+        VStack(alignment: .leading, spacing: 0) {
+            row("Write an email", \.mailtoURL)
+                .help("Opens a draft to \(AppDiagnostics.supportEmail)")
+            row("Open a public GitHub issue", \.githubIssueURL)
+                .help("Opens GitHub in your browser")
+            Text("Opens a draft. Nothing is sent until you send it.")
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.secondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
         }
+    }
+
+    private func row(_ title: String, _ url: KeyPath<AppDiagnostics, URL?>) -> some View {
+        Button { open(url) } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(RowButtonStyle())
+        .overlay(alignment: .bottom) { ThemeDivider() }
     }
 
     private func open(_ url: KeyPath<AppDiagnostics, URL?>) {

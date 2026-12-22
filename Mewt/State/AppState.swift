@@ -92,8 +92,8 @@ final class AppState {
         return .unmuted
     }
 
-    /// Whether the floating overlay window is shown. Persisted across
-    /// launches via `UserDefaults` so the user's choice sticks.
+    /// Whether the cat floats on screen. Off until the user asks for it,
+    /// then remembered across launches.
     var overlayVisible: Bool {
         didSet { defaults.set(overlayVisible, forKey: Self.overlayVisibleKey) }
     }
@@ -141,10 +141,7 @@ final class AppState {
         self.hotkeys = hotkeys
         self.catalog = catalog ?? AppState.makeFallbackCatalog()
         self.defaults = defaults
-        // First-run default: visible. We use object(forKey:) because
-        // bool(forKey:) collapses "missing" and "false" into the same
-        // value, and we want missing → true.
-        self.overlayVisible = (defaults.object(forKey: Self.overlayVisibleKey) as? Bool) ?? true
+        self.overlayVisible = defaults.bool(forKey: Self.overlayVisibleKey)
         self.hasCompletedWelcome = defaults.bool(forKey: Self.welcomeCompletedKey)
         self.micPermissionState = MicPermissionState(AVCaptureDevice.authorizationStatus(for: .audio))
         wireCallbacks()

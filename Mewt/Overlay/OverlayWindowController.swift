@@ -2,71 +2,110 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// Owns the floating mascot overlay. Mirrors the role `TrayController`
-/// plays for the menu-bar status item: install once at launch, observe
-/// `AppState`, mediate user input back into `AppState.toggleMute()`.
+/// Owns the cat that floats on screen. Installed once at launch; shows and
+/// hides with `AppState.overlayVisible`.
 ///
-/// Geometry policy lives in the pure `OverlayPosition` value type;
-/// this controller is the AppKit glue (NSScreen lookups, NSPanel
-/// positioning, UserDefaults persistence) on top of it.
+/// Geometry rules live in the pure `OverlayPosition`; this is the AppKit
+/// glue on top (screens, panel, UserDefaults).
 @MainActor
 final class OverlayWindowController {
     private let appState: AppState
-    private let panel: OverlayWindow
     private let defaults: UserDefaults
+    private let hover = OverlayHover()
+    let panel: OverlayWindow
 
     private static let originXKey = "overlay.frame.x"
     private static let originYKey = "overlay.frame.y"
     private static let displayIDKey = "overlay.frame.displayID"
 
-    /// Panel size in points. 96 (= 64 mascot + 16 padding × 2) gives the
-    /// cat ears room above the head circle and a comfortable click /
-    /// drag target without dominating the screen.
-    private static let panelSize: CGFloat = 96
+    /// Panel origin when the current drag began; `nil` between drags.
+    private var dragStartOrigin: CGPoint?
+    private var screenObserver: (any NSObjectProtocol)?
 
     init(appState: AppState, defaults: UserDefaults = .standard) {
         self.appState = appState
         self.defaults = defaults
-        self.panel = OverlayWindow(
-            contentRect: NSRect(x: 0, y: 0, width: Self.panelSize, height: Self.panelSize)
-        )
+        let size = OverlayContentView.panelSize
+        self.panel = OverlayWindow(contentRect: NSRect(x: 0, y: 0, width: size, height: size))
     }
 
-    /// Mounts the SwiftUI content (wrapped in an AppKit mouse tracker
-    /// for smooth drag), restores the saved position, applies the
-    /// persisted visibility, and starts observing for further changes.
-    /// Called once from the AppDelegate at launch.
+    deinit {
+        if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
+    }
+
     func install() {
         let tracker = OverlayMouseTrackerView(
-            rootView: OverlayContentView().environment(appState)
+            rootView: OverlayContentView(hover: hover).environment(appState)
         )
-        tracker.frame = NSRect(
-            x: 0, y: 0, width: Self.panelSize, height: Self.panelSize
-        )
-        tracker.autoresizingMask = [.width, .height]
-        tracker.onClick = { [weak self] in
-            self?.appState.toggleMute()
-        }
-        tracker.onDragChanged = { [weak self] delta in
-            self?.applyDrag(delta)
-        }
-        tracker.onDragEnded = { [weak self] in
-            self?.finishDrag()
-        }
+        // The panel decides its size, not SwiftUI.
+        tracker.sizingOptions = []
+        tracker.closeButtonFrame = OverlayContentView.closeButtonFrame
+        tracker.onClick = { [weak self] in self?.appState.toggleMute() }
+        tracker.onClose = { [weak self] in self?.appState.overlayVisible = false }
+        tracker.onDrag = { [weak self] start, current in self?.drag(from: start, to: current) }
+        tracker.onDrop = { [weak self] in self?.drop() }
+        tracker.onHover = { [weak self] in self?.hover.isInside = $0 }
         panel.contentView = tracker
 
-        panel.setFrameOrigin(restoredOrigin())
+        restorePosition()
         applyVisibility()
         observeVisibility()
+
+        // A display was unplugged, added or resized. The saved spot is kept,
+        // so the cat goes back when its display does.
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.dragStartOrigin == nil else { return }
+                self.restorePosition()
+            }
+        }
     }
 
-    /// `withObservationTracking` is single-fire. Re-arm inside
-    /// `onChange` so the overlay keeps reacting after each toggle.
-    /// Pattern documented in `tasks/lessons.md`.
+    // MARK: - Carried out of the popover
+
+    /// Shows the cat centered under the cursor, wherever it is now.
+    func carry(to cursor: CGPoint) {
+        dragStartOrigin = panel.frame.origin
+        let size = panel.frame.size
+        move(to: CGPoint(x: cursor.x - size.width / 2, y: cursor.y - size.height / 2), cursor: cursor)
+        guard !appState.overlayVisible || !panel.isVisible else { return }
+        appState.overlayVisible = true
+        // Now, not when the observation fires: the cat is in hand.
+        applyVisibility()
+    }
+
+    /// Ends any drag and remembers the spot.
+    func drop() {
+        dragStartOrigin = nil
+        savePosition()
+    }
+
+    // MARK: - Dragging
+
+    private func drag(from start: CGPoint, to current: CGPoint) {
+        let origin = dragStartOrigin ?? panel.frame.origin
+        dragStartOrigin = origin
+        move(
+            to: CGPoint(x: origin.x + current.x - start.x, y: origin.y + current.y - start.y),
+            cursor: current
+        )
+    }
+
+    private func move(to origin: CGPoint, cursor: CGPoint) {
+        panel.setFrameOrigin(OverlayPosition.dragged(
+            to: origin, cursor: cursor, size: panel.frame.size, screens: Self.screens
+        ))
+    }
+
+    // MARK: - Visibility
+
+    /// `withObservationTracking` is single-fire, so re-arm on every change.
     private func observeVisibility() {
         withObservationTracking { [weak self] in
             _ = self?.appState.overlayVisible
-        } onChange: {
+        } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.applyVisibility()
@@ -77,90 +116,40 @@ final class OverlayWindowController {
 
     private func applyVisibility() {
         if appState.overlayVisible {
-            // `orderFrontRegardless` because the panel never becomes
-            // key — using `makeKeyAndOrderFront` would be a no-op and
-            // `orderFront` requires the app to be active.
+            // The panel never becomes key, and the app is rarely active.
             panel.orderFrontRegardless()
         } else {
             panel.orderOut(nil)
+            hover.isInside = false
         }
     }
 
-    /// Origin of the panel when the active gesture started; reset to
-    /// `nil` on `finishDrag`. The tracker view passes us cumulative
-    /// cursor deltas in screen coordinates (y up), and we add them to
-    /// this snapshot to derive the live origin.
-    private var dragStartOrigin: CGPoint?
+    // MARK: - Position
 
-    private func applyDrag(_ screenDelta: CGSize) {
-        if dragStartOrigin == nil {
-            dragStartOrigin = panel.frame.origin
-        }
-        guard let start = dragStartOrigin else { return }
-        // Both the cursor delta and `NSWindow.frame.origin` are in
-        // screen-space (y up), so we just add — no flip.
-        var newOrigin = CGPoint(
-            x: start.x + screenDelta.width,
-            y: start.y + screenDelta.height
-        )
-        if let screen = panel.screen ?? NSScreen.main {
-            newOrigin = OverlayPosition.clamp(
-                newOrigin,
-                size: panel.frame.size,
-                within: screen.visibleFrame
-            )
-        }
-        panel.setFrameOrigin(newOrigin)
-    }
-
-    private func finishDrag() {
-        dragStartOrigin = nil
-        persistOrigin()
-    }
-
-    private func persistOrigin() {
+    private func savePosition() {
         let origin = panel.frame.origin
         defaults.set(Double(origin.x), forKey: Self.originXKey)
         defaults.set(Double(origin.y), forKey: Self.originYKey)
-        if let screen = panel.screen, let id = Self.displayID(of: screen) {
-            // UserDefaults only round-trips Int / NSNumber for unsigned
-            // integer types; cast to Int to keep the property list valid.
-            defaults.set(Int(id), forKey: Self.displayIDKey)
-        } else {
-            defaults.removeObject(forKey: Self.displayIDKey)
-        }
+        // Int, because property lists have no unsigned type.
+        defaults.set(panel.screen.flatMap(Self.displayID).map { Int($0) }, forKey: Self.displayIDKey)
     }
 
-    /// Picks an origin for the panel at install time:
-    /// 1. If a saved origin + display still match a connected screen,
-    ///    restore it (clamped to that screen's `visibleFrame`).
-    /// 2. Otherwise fall back to the default bottom-right corner of
-    ///    the main screen — covers first launch, monitor-unplugged
-    ///    relaunch, and corrupted defaults.
-    private func restoredOrigin() -> CGPoint {
-        let size = panel.frame.size
-        let savedX = defaults.object(forKey: Self.originXKey) as? Double
-        let savedY = defaults.object(forKey: Self.originYKey) as? Double
-        let savedID = (defaults.object(forKey: Self.displayIDKey) as? Int)
-            .map(UInt32.init)
-
-        if let x = savedX, let y = savedY {
-            let screen = NSScreen.screens.first { screen in
-                guard let savedID else { return false }
-                return Self.displayID(of: screen) == savedID
-            } ?? NSScreen.main
-            if let screen {
-                return OverlayPosition.clamp(
-                    CGPoint(x: x, y: y),
-                    size: size,
-                    within: screen.visibleFrame
-                )
-            }
+    private func restorePosition() {
+        var saved: OverlayPosition?
+        if let x = defaults.object(forKey: Self.originXKey) as? Double,
+           let y = defaults.object(forKey: Self.originYKey) as? Double {
+            let id = (defaults.object(forKey: Self.displayIDKey) as? Int).flatMap(UInt32.init(exactly:))
+            saved = OverlayPosition(origin: CGPoint(x: x, y: y), displayID: id)
         }
+        guard let origin = OverlayPosition.restored(saved, size: panel.frame.size, screens: Self.screens)
+        else { return }
+        panel.setFrameOrigin(origin)
+    }
 
-        let frame = NSScreen.main?.visibleFrame
-            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        return OverlayPosition.defaultOrigin(size: size, within: frame)
+    private static var screens: [OverlayPosition.Screen] {
+        NSScreen.screens.map {
+            OverlayPosition.Screen(displayID: displayID(of: $0), frame: $0.frame, visibleFrame: $0.visibleFrame)
+        }
     }
 
     private static func displayID(of screen: NSScreen) -> UInt32? {

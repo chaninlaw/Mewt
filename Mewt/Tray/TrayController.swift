@@ -14,6 +14,7 @@ import SwiftUI
 final class TrayController {
     private let appState: AppState
     private let tipStore: TipStore
+    private let overlay: OverlayWindowController
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
 
@@ -32,9 +33,10 @@ final class TrayController {
     /// Popover behavior saved while a purchase sheet pins it open.
     private var behaviorBeforePin: NSPopover.Behavior?
 
-    init(appState: AppState, tipStore: TipStore) {
+    init(appState: AppState, tipStore: TipStore, overlay: OverlayWindowController) {
         self.appState = appState
         self.tipStore = tipStore
+        self.overlay = overlay
     }
 
     deinit {
@@ -71,6 +73,10 @@ final class TrayController {
             rootView: ContentView()
                 .environment(appState)
                 .environment(tipStore)
+                .environment(\.catDragHandler, CatDragHandler(
+                    onDrag: { [weak self] cursor in self?.carryCatOut(to: cursor) },
+                    onDrop: { [weak self] in self?.dropCat() }
+                ))
         )
         host.sizingOptions = .preferredContentSize
         popover.contentViewController = host
@@ -79,7 +85,7 @@ final class TrayController {
         // closes a `.transient` popover mid-purchase. Attach the sheet to
         // the popover's window and hold the popover open until it's done.
         tipStore.presentationWindow = { [weak self] in
-            self?.popover.contentViewController?.view.window
+            self?.popoverWindow
         }
         tipStore.setPopoverPinned = { [weak self] pinned in
             self?.setPopoverPinned(pinned)
@@ -118,6 +124,24 @@ final class TrayController {
         }
     }
 
+    /// The popover only turns invisible while the cat is carried: closing it
+    /// would end the drag, which belongs to its window.
+    private func carryCatOut(to cursor: CGPoint) {
+        popoverWindow?.alphaValue = 0
+        overlay.carry(to: cursor)
+    }
+
+    private func dropCat() {
+        overlay.drop()
+        // No closing animation for a popover that is already invisible.
+        popover.animates = false
+        popover.close()
+        popover.animates = true
+        popoverWindow?.alphaValue = 1
+    }
+
+    private var popoverWindow: NSWindow? { popover.contentViewController?.view.window }
+
     private func togglePopover() {
         guard let button = statusItem?.button else { return }
         if popover.isShown {
@@ -128,6 +152,7 @@ final class TrayController {
             // the previously-active app.
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popoverWindow?.alphaValue = 1
         }
     }
 

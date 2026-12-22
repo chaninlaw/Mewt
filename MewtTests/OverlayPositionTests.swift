@@ -87,4 +87,36 @@ struct OverlayPositionTests {
         #expect(origin.x == secondary.maxX - size.width - 32)
         #expect(origin.y == secondary.minY + 32)
     }
+
+    // MARK: - Several displays
+
+    private let main = OverlayPosition.Screen(
+        displayID: 1, frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+        visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 875)
+    )
+    private let side = OverlayPosition.Screen(
+        displayID: 2, frame: CGRect(x: 1440, y: 0, width: 1920, height: 1080),
+        visibleFrame: CGRect(x: 1440, y: 0, width: 1920, height: 1055)
+    )
+
+    @Test("Dragging follows the cursor onto another display")
+    func dragAcrossDisplays() {
+        let onMain = OverlayPosition.dragged(
+            to: CGPoint(x: 1420, y: 100), cursor: CGPoint(x: 1430, y: 110), size: size, screens: [main, side]
+        )
+        #expect(onMain == CGPoint(x: 1440 - 64, y: 100))
+        let onSide = OverlayPosition.dragged(
+            to: CGPoint(x: 1500, y: 100), cursor: CGPoint(x: 1510, y: 110), size: size, screens: [main, side]
+        )
+        #expect(onSide == CGPoint(x: 1500, y: 100))
+    }
+
+    @Test("Saved spot returns with its display and falls back without it")
+    func restore() {
+        let saved = OverlayPosition(origin: CGPoint(x: 2000, y: 500), displayID: 2)
+        #expect(OverlayPosition.restored(saved, size: size, screens: [main, side]) == saved.origin)
+        let corner = OverlayPosition.defaultOrigin(size: size, within: main.visibleFrame)
+        #expect(OverlayPosition.restored(saved, size: size, screens: [main]) == corner)
+        #expect(OverlayPosition.restored(nil, size: size, screens: [main, side]) == corner)
+    }
 }

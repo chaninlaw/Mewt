@@ -68,6 +68,26 @@ struct LinkButtonStyle: ButtonStyle {
     }
 }
 
+/// A full-width row in a list. The highlight reaches past the text so the
+/// text itself stays on the page's margins.
+struct RowButtonStyle: ButtonStyle {
+    var minHeight: CGFloat = 42
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity, minHeight: minHeight)
+            .background {
+                Theme.text.opacity(configuration.isPressed ? 0.14 : isHovered && isEnabled ? 0.07 : 0)
+                    .clipShape(.rect(cornerRadius: 8))
+                    .padding(.horizontal, -8)
+            }
+            .contentShape(.rect)
+            .onHover { isHovered = $0 }
+    }
+}
+
 struct ThemeDivider: View {
     var body: some View {
         Rectangle().fill(Theme.hairline).frame(height: 1).accessibilityHidden(true)
@@ -76,7 +96,7 @@ struct ThemeDivider: View {
 
 /// Back button and title of every sub-page.
 struct PageHeader: View {
-    let title: String
+    var title: String?
     let onBack: () -> Void
 
     var body: some View {
@@ -84,7 +104,9 @@ struct PageHeader: View {
             Button("Back", systemImage: "chevron.left", action: onBack)
                 .buttonStyle(IconButtonStyle())
                 .keyboardShortcut(.cancelAction)
-            Text(title).font(Theme.title(17)).accessibilityAddTraits(.isHeader)
+            if let title {
+                Text(title).font(Theme.title(17)).accessibilityAddTraits(.isHeader)
+            }
         }
         .padding(.leading, -8)
     }

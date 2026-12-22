@@ -32,7 +32,7 @@ struct MewtApp: App {
 
 /// Owns the long-lived application graph: `TrayController`
 /// (NSStatusItem + popover), and `OverlayWindowController` (floating
-/// mascot panel, Phase 3). The `AppState` orchestrator itself lives on
+/// cat). The `AppState` orchestrator itself lives on
 /// `MewtApp` (a `@State`) — we receive it via the `pendingAppState`
 /// hand-off so SwiftUI's environment and our hardware controllers all
 /// see the same instance.
@@ -67,15 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tipStore.startUpdatesListener()
         self.tipStore = tipStore
 
-        let tray = TrayController(appState: state, tipStore: tipStore)
+        let overlay = OverlayWindowController(appState: state)
+        overlay.install()
+        self.overlay = overlay
+
+        let tray = TrayController(appState: state, tipStore: tipStore, overlay: overlay)
         tray.install()
         self.tray = tray
-
-        if MewtFeatureFlags.overlayEnabled {
-            let overlay = OverlayWindowController(appState: state)
-            overlay.install()
-            self.overlay = overlay
-        }
 
         // Menu-bar app: no Dock icon, no main window — the popover is the UI.
         NSApp.setActivationPolicy(.accessory)

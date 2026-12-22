@@ -15,7 +15,8 @@ struct VectorPoseView: View {
     var body: some View {
         Group {
             if status == .muted {
-                glyph("paw-print").foregroundStyle(Theme.text)
+                Image("paw-print").renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
+                    .foregroundStyle(Theme.text)
             } else {
                 meter
             }
@@ -29,18 +30,26 @@ struct VectorPoseView: View {
 
     private var meter: some View {
         let fill = CatMeter.fill(status: status, amplitude: amplitude, reduceMotion: reduceMotion)
-        return ZStack(alignment: .bottom) {
-            Theme.faint
-            Rectangle()
-                .fill(status == .partlyMuted ? Theme.warning : Theme.live)
-                .frame(height: size * fill)
-                .animation(reduceMotion ? nil : .linear(duration: 0.1), value: fill)
-        }
-        .mask { glyph("cat") }
+        return FilledCat(fill: fill, color: status == .partlyMuted ? Theme.warning : Theme.live, size: size)
+            .animation(reduceMotion ? nil : .linear(duration: 0.1), value: fill)
     }
+}
 
-    private func glyph(_ name: String) -> some View {
-        Image(name).renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
+/// The cat's silhouette, filled from the bottom like a glass.
+struct FilledCat: View {
+    let fill: Double
+    let color: Color
+    let size: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Theme.faint
+            Rectangle().fill(color).frame(height: size * fill)
+        }
+        .frame(width: size, height: size)
+        .mask {
+            Image("cat").renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
+        }
     }
 }
 
