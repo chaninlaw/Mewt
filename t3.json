@@ -8,6 +8,11 @@
             "icon": "play"
         },
         {
+            "name": "Send to TestFlight",
+            "command": "scripts/testflight.sh",
+            "icon": "build"
+        },
+        {
             "name": "Setup Worktree",
             "command": "scripts/setup-worktree.sh",
             "icon": "configure",
